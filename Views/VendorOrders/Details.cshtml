@@ -1,0 +1,68 @@
+@model VendorOrder
+@inject ILocalTime Time
+@{ Layout = "_VendorLayout"; ViewData["Title"] = "Order " + Model.Order.OrderNumber; }
+<div class="page-head">
+  <h1>Order <span class="order-no">@Model.Order.OrderNumber</span> <span class="badge st-@(Model.Status.ToString().ToLower())">@Model.Status</span></h1>
+  <a class="btn btn-outline btn-sm" asp-action="Index">&laquo; All orders</a>
+</div>
+
+<div class="row2">
+  <div class="card plain">
+    <h2>Ship to</h2>
+    <p><strong>@Model.Order.ShippingName</strong><br />
+       @Model.Order.ShippingPhone<br />
+       @Model.Order.ShippingAddress</p>
+    @if (!string.IsNullOrEmpty(Model.Order.Note)) { <p class="hint">Customer note: @Model.Order.Note</p> }
+    <p class="hint">Ordered @Time.ToLocal(Model.Order.CreatedAt).ToString("yyyy-MM-dd HH:mm")</p>
+  </div>
+
+  <div class="card plain">
+    <h2>Shipping status</h2>
+    @if (Model.TrackingNumber != null) { <p>Tracking no.: <strong>@Model.TrackingNumber</strong></p> }
+    @if (Model.ShippedAt.HasValue) { <p class="hint">Shipped @Time.ToLocal(Model.ShippedAt.Value).ToString("yyyy-MM-dd HH:mm")</p> }
+    @if (Model.DeliveredAt.HasValue) { <p class="hint">Delivered @Time.ToLocal(Model.DeliveredAt.Value).ToString("yyyy-MM-dd HH:mm")</p> }
+
+    @if (Model.Status == FulfillmentStatus.Pending)
+    {
+      <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+        <input type="hidden" name="newStatus" value="Shipped" />
+        <label for="trackingNumber">Tracking number (optional)</label>
+        <input id="trackingNumber" name="trackingNumber" maxlength="100" />
+        <button type="submit" class="btn btn-primary">Mark as shipped</button>
+      </form>
+    }
+    else if (Model.Status == FulfillmentStatus.Shipped)
+    {
+      <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+        <input type="hidden" name="newStatus" value="Delivered" />
+        <button type="submit" class="btn btn-primary">Mark as delivered</button>
+      </form>
+    }
+    else
+    {
+      <p class="muted">No further action needed.</p>
+    }
+  </div>
+</div>
+
+<h2>Items</h2>
+<table>
+  <thead><tr><th>Product</th><th>Size</th><th>Colour</th><th>Unit price</th><th>Qty</th><th>Total</th></tr></thead>
+  <tbody>
+  @foreach (var i in Model.Items)
+  {
+    <tr>
+      <td>@i.ProductName</td><td>@i.Size</td><td>@i.Color</td>
+      <td>@Money.Format(i.UnitPrice)</td><td>@i.Quantity</td><td>@Money.Format(i.LineTotal)</td>
+    </tr>
+  }
+  </tbody>
+</table>
+
+<div class="card plain" style="max-width:420px;margin-top:16px">
+  <p>Items subtotal: <strong>@Money.Format(Model.Subtotal)</strong></p>
+  <p>Shipping: <strong>@Money.Format(Model.ShippingFee)</strong></p>
+  @if (Model.VendorDiscount > 0) { <p>Your promotion discount: <strong>-@Money.Format(Model.VendorDiscount)</strong></p> }
+  @if (Model.PlatformDiscountShare > 0) { <p class="hint">Platform promotion of @Money.Format(Model.PlatformDiscountShare) is paid by the platform - it does not reduce your income.</p> }
+  <p>You receive: <strong>@Money.Format(Model.VendorPayout)</strong></p>
+</div>

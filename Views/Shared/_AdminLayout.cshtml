@@ -1,0 +1,12 @@
+@{
+  Layout = "_Layout";
+  var c = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="sidebar-title">Admin</div>
+    <a asp-controller="AdminUsers" asp-action="Index" class="@(c == "AdminUsers" ? "active" : "")">Users</a>
+    <a asp-controller="AdminCategories" asp-action="Index" class="@(c == "AdminCategories" ? "active" : "")">Categories</a>
+  </aside>
+  <div class="admin-content">@RenderBody()</div>
+</div>

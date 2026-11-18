@@ -1,0 +1,21 @@
+namespace FashionStore.Services;
+
+public static class Money
+{
+    /// <summary>Set once at startup from App:CurrencySymbol.</summary>
+    public static string Symbol { get; set; } = "RM";
+
+    /// <summary>149.9 -> "RM149.90" (same style as the PHP site).</summary>
+    public static string Format(decimal amount) => Symbol + amount.ToString("N2");
+}
+
+public static class Stars
+{
+    /// <summary>4.3 -> "★★★★☆"</summary>
+    public static string Text(double rating)
+    {
+        var filled = (int)Math.Round(rating, MidpointRounding.AwayFromZero);
+        filled = Math.Clamp(filled, 0, 5);
+        return new string('★', filled) + new string('☆', 5 - filled);
+    }
+}

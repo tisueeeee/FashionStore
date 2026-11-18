@@ -1,0 +1,39 @@
+@model ProductCardViewModel
+@* One product in the grid (same markup as the PHP product card). *@
+<div class="card product-card">
+  <div class="card-img-wrap">
+    <a asp-controller="Shop" asp-action="Details" asp-route-id="@Model.Id" class="@(string.IsNullOrEmpty(Model.ImagePath) ? "product-img-placeholder-rel" : "")">
+      @if (!string.IsNullOrEmpty(Model.ImagePath))
+      {
+        <img src="@Model.ImagePath" alt="@Model.Name" />
+      }
+      else
+      {
+        @:👗
+      }
+    </a>
+  </div>
+  <div class="card-body">
+    @if (!Model.InStock) { <span class="badge badge-danger mb-1">Out of Stock</span> }
+    <span class="product-category">@Model.CategoryName</span>
+    <div class="product-brand-label">@Model.Brand</div>
+    <div class="product-name">@Model.Name</div>
+    @if (Model.AvgRating.HasValue)
+    {
+      <div class="product-star-row">@Stars.Text(Model.AvgRating.Value) @Model.AvgRating.Value.ToString("0.0")</div>
+    }
+    <div class="product-price">
+      @if (Model.MinPrice.HasValue)
+      {
+        @(Model.MinPrice == Model.MaxPrice ? Money.Format(Model.MinPrice.Value) : "From " + Money.Format(Model.MinPrice.Value))
+      }
+    </div>
+    <div class="card-btn-row">
+      <a asp-controller="Shop" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline btn-sm card-btn-flex">Details</a>
+      @if (Model.InStock)
+      {
+        <a asp-controller="Shop" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-primary btn-sm card-btn-flex">Select Size</a>
+      }
+    </div>
+  </div>
+</div>

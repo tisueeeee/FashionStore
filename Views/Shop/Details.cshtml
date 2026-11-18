@@ -1,0 +1,300 @@
+@model ProductDetailsViewModel
+@{
+  ViewData["Title"] = Model.Name;
+  var anyStock = Model.Skus.Any(s => s.Stock > 0);
+  var signedIn = User.Identity?.IsAuthenticated == true;
+  var jsonSkus = System.Text.Json.JsonSerializer.Serialize(
+      Model.Skus.Select(s => new { id = s.Id, size = s.Size, color = s.Color, price = s.Price, stock = s.Stock }));
+}
+<div class="breadcrumb">
+  <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
+  <a asp-action="Index">Shop</a><span class="sep">/</span>
+  <a asp-action="Index" asp-route-category="@Model.CategorySlug">@Model.CategoryName</a><span class="sep">/</span>
+  <a asp-action="Index" asp-route-brand="@Model.Brand">@Model.Brand</a><span class="sep">/</span>
+  <span class="current">@Model.Name</span>
+</div>
+
+<div class="product-detail">
+  <div>
+    @if (!string.IsNullOrEmpty(Model.ImagePath))
+    {
+      <a href="@Model.ImagePath" target="_blank" rel="noopener" title="View full size"><img src="@Model.ImagePath" alt="@Model.Name" /></a>
+    }
+    else
+    {
+      <div class="product-img-placeholder-xl">👗</div>
+    }
+  </div>
+
+  <div class="product-detail-info">
+    <span class="product-category">@Model.CategoryName</span>
+    <span class="product-category product-brand-tag">@Model.Brand</span>
+    <h1>@Model.Name</h1>
+
+    @if (Model.AvgRating.HasValue)
+    {
+      <div class="rating-summary">
+        <span class="stars">@foreach (var i in Enumerable.Range(1, 5)) { <span class="star @(i <= Model.AvgRating ? "filled" : "")">★</span> }</span>
+        <span class="rating-value">@Model.AvgRating.Value.ToString("0.0")</span>
+        <span class="rating-count">(@Model.Reviews.Count review@(Model.Reviews.Count == 1 ? "" : "s"))</span>
+      </div>
+    }
+
+    <div class="product-detail-price" id="priceText"></div>
+    <div id="stockText"></div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+      <p class="product-detail-desc">@Model.Description</p>
+    }
+
+    @if (!anyStock)
+    {
+      <span class="badge badge-danger mb-2">Out of Stock</span>
+      <div><a asp-action="Index" class="btn btn-outline">← Browse Other Products</a></div>
+    }
+    else if (Model.IsOwnProduct)
+    {
+      <div class="alert alert-info">This is your own product, so you can't buy it. Customers see the form to pick a size and colour here.</div>
+    }
+    else if (!signedIn)
+    {
+      <div class="alert alert-info">Please <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">log in</a> or <a asp-controller="Account" asp-action="Register">register</a> to add this item to your cart.</div>
+    }
+    else
+    {
+      <form method="post" asp-controller="Cart" asp-action="Add" id="addForm" data-symbol="@Money.Symbol">
+        <input type="hidden" name="skuId" id="skuId" value="" />
+
+        <div class="form-group" id="colorGroup">
+          <label class="size-label">Colour *</label>
+          <div class="size-grid" id="colorGrid"></div>
+        </div>
+        <div class="form-group" id="sizeGroup">
+          <label class="size-label">Size *</label>
+          <div class="size-grid" id="sizeGrid"></div>
+        </div>
+        <div id="variantError" class="size-error-msg">Please choose a colour and a size.</div>
+
+        <div class="form-group">
+          <label for="quantity">Quantity</label>
+          <input type="number" id="quantity" name="quantity" class="form-control qty-select" min="1" step="1" value="1" inputmode="numeric" />
+          <span class="hint" id="qtyHint"></span>
+          <span class="field-error" id="qtyMsg" style="display:block"></span>
+        </div>
+
+        <div class="form-actions-detail">
+          <button type="submit" class="btn btn-primary add-to-cart-btn">🛒 Add to Cart</button>
+          <a asp-action="Index" asp-route-category="@Model.CategorySlug" class="btn btn-outline">← Back</a>
+        </div>
+      </form>
+    }
+
+    <div class="product-perks">
+      <div class="product-perk-item">🏪 Sold by @Model.Brand</div>
+      <div class="product-perk-item">🔒 Secure checkout</div>
+      <div class="product-perk-item">⭐ Reviews come only from customers who bought it</div>
+    </div>
+  </div>
+</div>
+
+@* ───── reviews ───── *@
+<section class="reviews-section" id="reviews">
+  <h3 class="section-title mb-3">Customer Reviews</h3>
+
+  @if (Model.AvgRating.HasValue)
+  {
+    <div class="avg-rating mb-3">
+      <span class="num">@Model.AvgRating.Value.ToString("0.0")</span>
+      <span class="stars">@foreach (var i in Enumerable.Range(1, 5)) { <span class="star @(i <= Model.AvgRating ? "filled" : "")">★</span> }</span>
+      <span class="count">based on @Model.Reviews.Count review@(Model.Reviews.Count == 1 ? "" : "s")</span>
+    </div>
+  }
+
+  @switch (Model.ReviewState)
+  {
+    case ReviewState.CanReview:
+      <div class="card review-box mb-3">
+        <div class="card-body">
+          <h4 class="review-box-title">@(Model.HasMyReview ? "Update Your Review" : "Write a Review")</h4>
+          <form method="post" asp-action="Review" asp-route-id="@Model.Id">
+            <div class="form-group">
+              <label>Your Rating</label>
+              <div class="review-stars-input">
+                @for (var i = 5; i >= 1; i--)
+                {
+                  <input type="radio" name="Rating" id="star@(i)" value="@i" checked="@(Model.MyReview.Rating == i)" required />
+                  <label for="star@(i)" style="text-transform:none;letter-spacing:0;margin:0;font-size:1.6rem">★</label>
+                }
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="rev-comment">Comment (optional)</label>
+              <textarea id="rev-comment" name="Comment" class="form-control" placeholder="Share your thoughts…" rows="3" maxlength="2000">@Model.MyReview.Comment</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Submit Review</button>
+          </form>
+        </div>
+      </div>
+      break;
+    case ReviewState.AwaitingDelivery:
+      <p class="text-muted mb-3">Thanks for your order! You can review this product as soon as it has been delivered.</p>
+      break;
+    case ReviewState.NotPurchased:
+      <p class="text-muted mb-3">Only customers who have received this product can review it.</p>
+      break;
+    case ReviewState.LoginRequired:
+      <p class="text-muted mb-3"><a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Log in</a> to see whether you can review this product.</p>
+      break;
+  }
+
+  @if (Model.Reviews.Count == 0)
+  {
+    <p class="text-muted">No reviews yet.</p>
+  }
+  else
+  {
+    <div class="card review-list-box">
+      @foreach (var r in Model.Reviews)
+      {
+        <div class="review-card">
+          <div class="review-meta">
+            <span class="reviewer-name">@r.Reviewer</span>
+            <span class="stars">@foreach (var i in Enumerable.Range(1, 5)) { <span class="star @(i <= r.Rating ? "filled" : "")">★</span> }</span>
+            <span class="review-date">@r.CreatedAt.ToString("dd MMM yyyy")</span>
+          </div>
+          @if (!string.IsNullOrWhiteSpace(r.Comment)) { <div class="review-comment">@r.Comment</div> }
+        </div>
+      }
+    </div>
+  }
+</section>
+
+@if (Model.Related.Count > 0)
+{
+  <section class="related-section">
+    <h3 class="section-title mb-3">You Might Also Like</h3>
+    <div class="product-grid">
+      @foreach (var r in Model.Related) { <partial name="_ProductCard" model="r" /> }
+    </div>
+  </section>
+}
+
+<script type="application/json" id="skuData">@Html.Raw(jsonSkus)</script>
+<script>
+  // Colour + size pickers. Each (colour, size) pair is one variant with its own price and stock.
+  (function () {
+    var data = JSON.parse(document.getElementById('skuData').textContent);
+    var form = document.getElementById('addForm');
+    var sym = form ? form.dataset.symbol : 'RM';
+    var priceText = document.getElementById('priceText');
+    var stockText = document.getElementById('stockText');
+
+    function money(n) { return sym + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+    function unique(list) { return list.filter(function (v, i) { return list.indexOf(v) === i; }); }
+    function find(c, s) { return data.filter(function (d) { return d.color === c && d.size === s; })[0] || null; }
+    function hasStock(fn) { return data.some(function (d) { return d.stock > 0 && fn(d); }); }
+
+    var colors = unique(data.map(function (d) { return d.color; }));
+    var sizes = unique(data.map(function (d) { return d.size; }));
+    var order = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+    sizes.sort(function (a, b) {
+      var ia = order.indexOf(a.toUpperCase()), ib = order.indexOf(b.toUpperCase());
+      return (ia < 0 ? 100 : ia) - (ib < 0 ? 100 : ib) || a.localeCompare(b);
+    });
+
+    var selColor = colors.length === 1 ? colors[0] : null;
+    var selSize = sizes.length === 1 ? sizes[0] : null;
+
+    var prices = data.map(function (d) { return d.price; });
+    var rangeText = prices.length
+      ? (Math.min.apply(null, prices) === Math.max.apply(null, prices)
+          ? money(prices[0]) : money(Math.min.apply(null, prices)) + ' – ' + money(Math.max.apply(null, prices)))
+      : '';
+
+    function makeButtons(box, values, getSel, setSel) {
+      if (!box) return [];
+      return values.map(function (v) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'size-btn'; b.textContent = v; b.dataset.value = v;
+        b.addEventListener('click', function () { setSel(getSel() === v ? null : v); render(); }); // click again to un-select
+        box.appendChild(b);
+        return b;
+      });
+    }
+    var colorBtns = makeButtons(document.getElementById('colorGrid'), colors, function () { return selColor; }, function (v) { selColor = v; });
+    var sizeBtns = makeButtons(document.getElementById('sizeGrid'), sizes, function () { return selSize; }, function (v) { selSize = v; });
+
+    // Quantity is typed by the buyer. It is kept between 1 and the stock of the chosen variant,
+    // and a message explains it whenever the number had to be lowered.
+    var qtyInput = document.getElementById('quantity');
+    var qtyHint = document.getElementById('qtyHint') || { textContent: '' };
+    var qtyMsg = document.getElementById('qtyMsg') || { textContent: '' };
+    function clampQty(announce) {
+      if (!qtyInput) return;
+      var max = parseInt(qtyInput.max, 10);
+      var v = parseInt(qtyInput.value, 10);
+      qtyMsg.textContent = '';
+      if (isNaN(v) || v < 1) { qtyInput.value = 1; return; }
+      if (!isNaN(max) && v > max) {
+        qtyInput.value = max;
+        qtyMsg.textContent = 'Only ' + max + ' in stock - quantity set to ' + max + '.';
+      }
+    }
+    if (qtyInput) {
+      qtyInput.addEventListener('input', function () { clampQty(true); });
+      qtyInput.addEventListener('change', function () { clampQty(true); });
+    }
+
+    function render() {
+      colorBtns.forEach(function (b) {
+        var v = b.dataset.value;
+        b.disabled = !hasStock(function (d) { return d.color === v && (selSize === null || d.size === selSize); });
+        b.classList.toggle('selected', v === selColor);
+      });
+      sizeBtns.forEach(function (b) {
+        var v = b.dataset.value;
+        b.disabled = !hasStock(function (d) { return d.size === v && (selColor === null || d.color === selColor); });
+        b.classList.toggle('selected', v === selSize);
+      });
+
+      var sku = (selColor !== null && selSize !== null) ? find(selColor, selSize) : null;
+      var idInput = document.getElementById('skuId');
+      var qty = document.getElementById('quantity');
+      var addBtn = form ? form.querySelector('.add-to-cart-btn') : null;
+
+      if (sku) {
+        priceText.textContent = money(sku.price);
+        stockText.innerHTML = sku.stock > 0
+          ? '<span class="badge badge-success mb-2">✔ In Stock (' + sku.stock + ' available)</span>'
+          : '<span class="badge badge-danger mb-2">Sold out</span>';
+        if (idInput) idInput.value = sku.stock > 0 ? sku.id : '';
+        if (qty) {
+          qty.max = sku.stock;
+          qty.disabled = sku.stock <= 0;
+          qtyHint.textContent = sku.stock > 0 ? sku.stock + ' available' : '';
+          clampQty(false);
+        }
+        if (addBtn) addBtn.disabled = sku.stock <= 0;
+      } else {
+        priceText.textContent = rangeText;
+        stockText.innerHTML = (selColor !== null && selSize !== null)
+          ? '<span class="badge badge-danger mb-2">This combination is not available</span>' : '';
+        if (idInput) idInput.value = '';
+        if (qty) { qty.removeAttribute('max'); qty.disabled = false; qtyHint.textContent = ''; }
+      }
+      var err = document.getElementById('variantError'); if (err) err.style.display = 'none';
+    }
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        clampQty(true);
+        if (!document.getElementById('skuId').value) {
+          e.preventDefault();
+          document.getElementById('variantError').style.display = 'block';
+        }
+      });
+    }
+    render();
+  })();
+</script>

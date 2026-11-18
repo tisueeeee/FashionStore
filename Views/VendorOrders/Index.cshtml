@@ -1,0 +1,42 @@
+@model VendorOrderListViewModel
+@inject ILocalTime Time
+@{ Layout = "_VendorLayout"; ViewData["Title"] = "Orders"; }
+<h1>Orders</h1>
+
+<div class="tabs">
+  <a asp-action="Index" class="@(Model.Status == null ? "on" : "")">All</a>
+  <a asp-action="Index" asp-route-status="Pending" class="@(Model.Status == FulfillmentStatus.Pending ? "on" : "")">To ship</a>
+  <a asp-action="Index" asp-route-status="Shipped" class="@(Model.Status == FulfillmentStatus.Shipped ? "on" : "")">Shipped</a>
+  <a asp-action="Index" asp-route-status="Delivered" class="@(Model.Status == FulfillmentStatus.Delivered ? "on" : "")">Delivered</a>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+  <p class="muted">No orders here yet. Orders appear once a customer has paid.</p>
+}
+else
+{
+  <table>
+    <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Items</th><th>You receive</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var o in Model.Items)
+    {
+      <tr>
+        <td><strong>@o.OrderNumber</strong></td>
+        <td>@o.BuyerName</td>
+        <td>@Time.ToLocal(o.CreatedAt).ToString("yyyy-MM-dd HH:mm")</td>
+        <td>@o.ItemCount</td>
+        <td>@Money.Format(o.Payout)</td>
+        <td><span class="badge st-@(o.Status.ToString().ToLower())">@o.Status</span></td>
+        <td><a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@o.Id">Open</a></td>
+      </tr>
+    }
+    </tbody>
+  </table>
+
+  <div class="pager">
+    @if (Model.Page > 1) { <a asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">&laquo; Previous</a> }
+    <span>Page @Model.Page of @Model.TotalPages</span>
+    @if (Model.Page < Model.TotalPages) { <a asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Next &raquo;</a> }
+  </div>
+}

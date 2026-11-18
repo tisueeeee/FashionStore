@@ -1,0 +1,213 @@
+@model PromotionFormViewModel
+@inject Microsoft.Extensions.Options.IOptions<FashionStore.Options.AppOptions> App
+@{
+  Layout = "_VendorLayout";
+  var isEdit = Model.Id.HasValue;
+  var cur = App.Value.CurrencySymbol;
+  var isPercent = Model.DiscountType == DiscountType.Percentage;
+  ViewData["Title"] = isEdit ? "Edit promotion" : "New promotion";
+}
+<div class="page-head">
+  <h1>@ViewData["Title"]</h1>
+  <a class="btn btn-outline btn-sm" asp-action="Index">&larr; Back to list</a>
+</div>
+
+<div class="card form-wide">
+  <form method="post" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" id="promoForm" data-currency="@cur">
+    <div asp-validation-summary="ModelOnly" class="text-error"></div>
+    <input type="hidden" asp-for="Id" />
+
+    @* ───── 1. code ───── *@
+    @if (Model.IsLocked)
+    {
+      <div class="alert alert-warning">
+        This code has already been used by customers, so the code and the discount can no longer be changed.
+        You can still change the description, dates, number of coupons and on/off.
+      </div>
+      <input type="hidden" asp-for="Code" />
+      <input type="hidden" asp-for="DiscountType" />
+      <input type="hidden" asp-for="DiscountValue" />
+      <input type="hidden" asp-for="MinOrderAmount" />
+      <input type="hidden" asp-for="MaxDiscountAmount" />
+      <p>Promo code: <strong class="text-gold">@Model.Code</strong></p>
+      <p>Discount: <strong>@(isPercent ? $"{Model.DiscountValue:0.##}% off" : $"{cur} {Model.DiscountValue:N2} off")</strong></p>
+    }
+    else
+    {
+      <div class="form-group">
+        <label asp-for="Code"></label>
+        <input asp-for="Code" class="form-control" style="text-transform:uppercase" placeholder="e.g. SUMMER10" required />
+        <span class="hint">The word customers type at checkout. Letters, digits, - and _ only, no spaces.</span>
+        <span asp-validation-for="Code" class="field-error"></span>
+      </div>
+    }
+
+    <div class="form-group">
+      <label asp-for="Description"></label>
+      <input asp-for="Description" class="form-control" placeholder="e.g. Summer sale - 10% off everything" />
+      <span class="hint">A short note to remind you what this code is for.</span>
+      <span asp-validation-for="Description" class="field-error"></span>
+    </div>
+
+    @* ───── 2. the discount ───── *@
+    @if (!Model.IsLocked)
+    {
+      <div class="form-section">
+        <h3>1. What discount do customers get?</h3>
+        <span class="hint">Pick one. The boxes below change to match your choice.</span>
+
+        @*
+          PERCENTAGE vs FIXED AMOUNT
+          - Percentage  : takes a % off the items. 10% off RM 200 = RM 20, 10% off RM 500 = RM 50 (bigger order = bigger discount).
+          - Fixed amount: takes the same amount off every time. RM 20 off RM 200 = RM 20, RM 20 off RM 500 = RM 20.
+          Only a percentage code can have a "maximum discount" (a cap) - a fixed amount is already a fixed number.
+        *@
+        <div class="type-options mt-2">
+          <label class="type-card">
+            <input type="radio" name="DiscountType" value="Percentage" @(isPercent ? "checked" : "") />
+            <div>
+              <strong>Percentage (%) off</strong>
+              <span>Takes a percentage off the price. The bigger the order, the bigger the discount.<br />Example: 10% off. On a @cur 200 order the customer saves @cur 20.</span>
+            </div>
+          </label>
+          <label class="type-card">
+            <input type="radio" name="DiscountType" value="FixedAmount" @(isPercent ? "" : "checked") />
+            <div>
+              <strong>Fixed amount off</strong>
+              <span>Takes the same amount off every order, whatever it costs.<br />Example: @cur 20 off. On a @cur 200 order or a @cur 500 order the customer saves @cur 20.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label for="DiscountValue" id="valueLabel">Percent off</label>
+          <div class="input-affix">
+            <span class="affix" id="valuePrefix"></span>
+            <input asp-for="DiscountValue" type="number" step="0.01" min="0.01" required />
+            <span class="affix" id="valueSuffix"></span>
+          </div>
+          <span class="hint" id="valueHint"></span>
+          <span asp-validation-for="DiscountValue" class="field-error"></span>
+        </div>
+
+        <div class="form-group" id="capGroup">
+          <label asp-for="MaxDiscountAmount"></label>
+          <div class="input-affix">
+            <span class="affix">@cur</span>
+            <input asp-for="MaxDiscountAmount" type="number" step="0.01" min="0.01" placeholder="no limit" />
+          </div>
+          <span class="hint">Puts a ceiling on a percentage discount so a very large order can't get too much off.
+            Example: 10% off, maximum @cur 50 &rarr; even on a @cur 1,000 order the customer saves only @cur 50. Leave empty for no ceiling.</span>
+          <span asp-validation-for="MaxDiscountAmount" class="field-error"></span>
+        </div>
+
+        <div class="alert alert-info" id="example"></div>
+      </div>
+
+      <div class="form-section">
+        <h3>2. Who can use it?</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label asp-for="MinOrderAmount"></label>
+            <div class="input-affix">
+              <span class="affix">@cur</span>
+              <input asp-for="MinOrderAmount" type="number" step="0.01" min="0" placeholder="no minimum" />
+            </div>
+            <span class="hint">The customer must buy at least this much of your products for the code to work. Leave empty for no minimum.</span>
+            <span asp-validation-for="MinOrderAmount" class="field-error"></span>
+          </div>
+          <div class="form-group">
+            <label asp-for="UsageLimit"></label>
+            <input asp-for="UsageLimit" type="number" min="1" placeholder="unlimited" />
+            <span class="hint">How many times this code can be used in total, by all customers together. Example: 100 = only the first 100 orders get the discount. Leave empty for unlimited.</span>
+            <span asp-validation-for="UsageLimit" class="field-error"></span>
+          </div>
+        </div>
+      </div>
+    }
+    else
+    {
+      <div class="form-section">
+        <h3>Who can use it?</h3>
+        <div class="form-group">
+          <label asp-for="UsageLimit"></label>
+          <input asp-for="UsageLimit" type="number" min="1" placeholder="unlimited" />
+          <span class="hint">How many times this code can be used in total, by all customers together. Leave empty for unlimited.</span>
+          <span asp-validation-for="UsageLimit" class="field-error"></span>
+        </div>
+      </div>
+    }
+
+    @* ───── 3. dates ───── *@
+    <div class="form-section">
+      <h3>@(Model.IsLocked ? "When is it valid?" : "3. When is it valid?")</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label asp-for="StartDate"></label>
+          <input asp-for="StartDate" type="date" />
+          <span asp-validation-for="StartDate" class="field-error"></span>
+        </div>
+        <div class="form-group">
+          <label asp-for="EndDate"></label>
+          <input asp-for="EndDate" type="date" />
+          <span class="hint">The code still works on this whole day.</span>
+          <span asp-validation-for="EndDate" class="field-error"></span>
+        </div>
+      </div>
+      <label class="check"><input asp-for="IsActive" /> @Html.DisplayNameFor(m => m.IsActive)</label>
+    </div>
+
+    <div class="mt-3">
+      <button type="submit" class="btn btn-primary">Save promotion</button>
+      <a class="btn btn-outline" asp-action="Index">Cancel</a>
+    </div>
+  </form>
+</div>
+
+@if (!Model.IsLocked)
+{
+  <script>
+    (function () {
+      var form = document.getElementById('promoForm');
+      var cur = form.dataset.currency;
+      var radios = form.querySelectorAll('input[name=DiscountType]');
+      var value = document.getElementById('DiscountValue');
+      var cap = document.getElementById('MaxDiscountAmount');
+      var min = document.getElementById('MinOrderAmount');
+      var capGroup = document.getElementById('capGroup');
+      var label = document.getElementById('valueLabel');
+      var prefix = document.getElementById('valuePrefix');
+      var suffix = document.getElementById('valueSuffix');
+      var hint = document.getElementById('valueHint');
+      var example = document.getElementById('example');
+
+      function isPercent() { return form.querySelector('input[name=DiscountType]:checked').value === 'Percentage'; }
+      function money(n) { return cur + ' ' + n.toFixed(2); }
+
+      function refresh() {
+        var pct = isPercent();
+        capGroup.style.display = pct ? '' : 'none';
+        label.textContent = pct ? 'Percent off' : 'Amount off';
+        prefix.textContent = pct ? '' : cur;
+        suffix.textContent = pct ? '%' : '';
+        value.max = pct ? '100' : '';
+        hint.textContent = pct ? 'Type 10 for "10% off". Between 1 and 100.' : 'Type 20 for "' + cur + ' 20 off".';
+
+        var v = parseFloat(value.value);
+        if (!(v > 0)) { example.textContent = 'Fill in the discount above and an example will appear here.'; return; }
+        var sample = Math.max(200, parseFloat(min.value) || 0);
+        var off = pct ? sample * v / 100 : Math.min(v, sample);
+        var c = parseFloat(cap.value);
+        var capped = pct && c > 0 && off > c;
+        if (capped) off = c;
+        example.textContent = 'Example: a customer buys ' + money(sample) + ' of your products. This code takes off ' +
+          money(off) + (capped ? ' (stopped by the maximum discount)' : '') + ', so they pay ' + money(sample - off) + ' for the items.';
+      }
+
+      for (var i = 0; i < radios.length; i++) radios[i].addEventListener('change', refresh);
+      [value, cap, min].forEach(function (el) { el.addEventListener('input', refresh); });
+      form.addEventListener('submit', function () { if (!isPercent()) cap.value = ''; }); // a fixed amount has no ceiling
+      refresh();
+    })();
+  </script>
+}

@@ -1,0 +1,25 @@
+@model VendorProfileViewModel
+@{ Layout = "_VendorLayout"; ViewData["Title"] = "Brand profile"; }
+<h1>Brand profile</h1>
+<div class="card form-wide">
+  <form asp-action="Profile" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="ModelOnly" class="text-error"></div>
+
+    <label asp-for="BrandName"></label>
+    <input asp-for="BrandName" />
+    <span asp-validation-for="BrandName" class="field-error"></span>
+
+    <label asp-for="Description"></label>
+    <textarea asp-for="Description" rows="4"></textarea>
+    <span asp-validation-for="Description" class="field-error"></span>
+
+    <label asp-for="ContactEmail"></label>
+    <input asp-for="ContactEmail" />
+    <span asp-validation-for="ContactEmail" class="field-error"></span>
+
+    <partial name="_ImageUpload" model="@(new ImageUploadField { Id = "logo", Name = "LogoFile", Label = "Logo", CurrentPath = Model.LogoPath, RemoveName = "RemoveLogo", RemoveLabel = "Remove current logo" })" />
+    <span asp-validation-for="LogoFile" class="field-error"></span>
+
+    <button type="submit" class="btn btn-primary">Save</button>
+  </form>
+</div>

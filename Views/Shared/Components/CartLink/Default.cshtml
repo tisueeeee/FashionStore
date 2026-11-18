@@ -1,0 +1,2 @@
+@model int
+<a asp-controller="Cart" asp-action="Index">🛒 Cart @if (Model > 0) { <span class="cart-badge">@Model</span> }</a>

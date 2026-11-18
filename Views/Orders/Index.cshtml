@@ -1,0 +1,56 @@
+@model List<OrderRowViewModel>
+@inject ILocalTime Time
+@{ ViewData["Title"] = "My Orders"; }
+<div class="breadcrumb">
+  <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
+  <span class="current">My Orders</span>
+</div>
+<h2 class="section-title mb-3">My Orders</h2>
+
+@if (Model.Count == 0)
+{
+  <div class="empty-state">
+    <div class="page-icon">📦</div>
+    <h3>No orders yet</h3>
+    <p>When you buy something, you can follow it here.</p>
+    <a asp-controller="Shop" asp-action="Index" class="btn btn-primary">Start Shopping</a>
+  </div>
+}
+else
+{
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Delivery</th><th></th></tr></thead>
+      <tbody>
+      @foreach (var o in Model)
+      {
+        <tr>
+          <td><strong>@o.OrderNumber</strong></td>
+          <td>@Time.ToLocal(o.CreatedAt).ToString("dd MMM yyyy HH:mm")</td>
+          <td>@o.ItemCount</td>
+          <td>@Money.Format(o.GrandTotal)</td>
+          <td>
+            @switch (o.Status)
+            {
+              case OrderStatus.Paid: <span class="badge badge-success">Paid</span> break;
+              case OrderStatus.PendingPayment: <span class="badge badge-warning">Awaiting payment</span> break;
+              case OrderStatus.Refunded: <span class="badge badge-info">Refunded</span> break;
+              default: <span class="badge badge-secondary">Cancelled</span> break;
+            }
+          </td>
+          <td>
+            @if (o.Status == OrderStatus.Paid)
+            {
+              if (o.DeliveredCount == o.ShopCount) { <span class="badge badge-success">Delivered</span> }
+              else if (o.ShippedCount + o.DeliveredCount > 0) { <span class="badge badge-info">@(o.ShippedCount + o.DeliveredCount) of @o.ShopCount shipped</span> }
+              else { <span class="badge badge-secondary">Preparing</span> }
+            }
+            else { <span class="muted">-</span> }
+          </td>
+          <td><a asp-action="Details" asp-route-id="@o.Id" class="btn btn-outline btn-sm">Open</a></td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </div>
+}

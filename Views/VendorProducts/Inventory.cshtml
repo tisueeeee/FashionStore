@@ -1,0 +1,42 @@
+@model InventoryViewModel
+@{ Layout = "_VendorLayout"; ViewData["Title"] = "Inventory"; }
+<div class="page-head">
+  <h1>Inventory</h1>
+</div>
+<p class="hint">Type the new quantity and press Save. Stock also goes down automatically each time a customer pays.</p>
+
+<div class="tabs">
+  <a asp-action="Inventory" asp-route-lowOnly="false" class="@(Model.LowOnly ? "" : "on")">All variants</a>
+  <a asp-action="Inventory" asp-route-lowOnly="true" class="@(Model.LowOnly ? "on" : "")">Low / sold out (&le; @Model.Threshold)</a>
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+  <p class="muted">Nothing to show.</p>
+}
+else
+{
+  <table>
+    <thead><tr><th>Product</th><th>Size</th><th>Colour</th><th>SKU</th><th>Stock</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows)
+    {
+      <tr>
+        <td><a asp-action="Edit" asp-route-id="@r.ProductId">@r.ProductName</a>@if (!r.IsActive) { <span class="badge badge-danger">inactive</span> }</td>
+        <td>@r.Size</td>
+        <td>@r.Color</td>
+        <td class="muted">@r.SkuCode</td>
+        <td colspan="2">
+          <form asp-action="UpdateStock" asp-route-skuId="@r.SkuId" method="post" class="inline">
+            <input type="hidden" name="rowVersion" value="@r.RowVersion" />
+            <input type="hidden" name="lowOnly" value="@Model.LowOnly.ToString().ToLower()" />
+            <input type="number" name="quantity" min="0" max="100000" value="@r.Stock" class="num-input" />
+            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+            @if (r.Stock == 0) { <span class="badge badge-danger">Sold out</span> }
+          </form>
+        </td>
+      </tr>
+    }
+    </tbody>
+  </table>
+}

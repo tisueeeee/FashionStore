@@ -1,0 +1,105 @@
+@model Order
+@inject ILocalTime Time
+@{
+  ViewData["Title"] = "Order " + Model.OrderNumber;
+  var paid = Model.Payments.Where(x => x.Status == PaymentStatus.Succeeded).OrderByDescending(x => x.Id).FirstOrDefault();
+}
+<div class="breadcrumb">
+  <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
+  <a asp-action="Index">My Orders</a><span class="sep">/</span>
+  <span class="current">@Model.OrderNumber</span>
+</div>
+
+<div class="page-head">
+  <h2 class="section-title">
+    Order <span class="order-no">@Model.OrderNumber</span>
+    @switch (Model.Status)
+    {
+      case OrderStatus.Paid: <span class="badge badge-success">Paid</span> break;
+      case OrderStatus.PendingPayment: <span class="badge badge-warning">Awaiting payment</span> break;
+      case OrderStatus.Refunded: <span class="badge badge-info">Refunded</span> break;
+      default: <span class="badge badge-secondary">Cancelled</span> break;
+    }
+  </h2>
+  @if (Model.Status == OrderStatus.Paid)
+  {
+    <a asp-action="Receipt" asp-route-id="@Model.Id" class="btn btn-primary btn-sm">🧾 View e-receipt</a>
+  }
+</div>
+
+@if (Model.Status == OrderStatus.PendingPayment)
+{
+  <div class="alert alert-warning">
+    This order is waiting for payment. Your items are not reserved until it is paid.
+    <div class="mt-1 d-flex" style="gap:.5rem">
+      <form asp-action="Pay" asp-route-id="@Model.Id" method="post"><button class="btn btn-primary btn-sm" type="submit">Pay now</button></form>
+      <form asp-action="CancelOrder" asp-route-id="@Model.Id" method="post"><button class="btn btn-outline btn-sm" type="submit">Cancel order</button></form>
+    </div>
+  </div>
+}
+else if (Model.Status == OrderStatus.Refunded)
+{
+  <div class="alert alert-info">This order was refunded and no items were sent.</div>
+}
+
+<div class="order-meta-grid">
+  <div class="card plain">
+    <div class="label-sm">Ship to</div>
+    <div class="value-addr mt-1"><strong>@Model.ShippingName</strong><br />@Model.ShippingPhone<br />@Model.ShippingAddress</div>
+    @if (!string.IsNullOrEmpty(Model.Note)) { <div class="hint mt-1">Your note: @Model.Note</div> }
+  </div>
+  <div class="card plain">
+    <div class="label-sm">Payment</div>
+    <div class="summary-row"><span>Items</span><span>@Money.Format(Model.Subtotal)</span></div>
+    <div class="summary-row"><span>Shipping</span><span>@Money.Format(Model.ShippingTotal)</span></div>
+    @if (Model.DiscountTotal > 0) { <div class="summary-row"><span>Discounts</span><span>−@Money.Format(Model.DiscountTotal)</span></div> }
+    <div class="summary-row total"><span>Total</span><span>@Money.Format(Model.GrandTotal)</span></div>
+    @if (paid != null)
+    {
+      <div class="hint mt-1">Paid @(paid.PaidAt.HasValue ? Time.ToLocal(paid.PaidAt.Value).ToString("dd MMM yyyy HH:mm") : "")@(paid.CardLast4 != null ? " · card ending " + paid.CardLast4 : "")</div>
+    }
+  </div>
+</div>
+
+@foreach (var vo in Model.VendorOrders)
+{
+  // the bright step is where the parcel is right now
+  var s1 = vo.Status == FulfillmentStatus.Pending ? "active" : "done";
+  var s2 = vo.Status == FulfillmentStatus.Pending ? "" : (vo.Status == FulfillmentStatus.Shipped ? "active" : "done");
+  var s3 = vo.Status == FulfillmentStatus.Delivered ? "active" : "";
+  <div class="card plain mb-2">
+    <h3 class="checkout-section-title">Sold by @vo.Vendor.BrandName</h3>
+
+    @if (Model.Status == OrderStatus.Paid)
+    {
+      <div class="checkout-steps">
+        <div class="step @s1">① Order placed</div>
+        <div class="step @s2">② Shipped@(vo.ShippedAt.HasValue ? " · " + Time.ToLocal(vo.ShippedAt.Value).ToString("dd MMM") : "")</div>
+        <div class="step @s3">③ Delivered@(vo.DeliveredAt.HasValue ? " · " + Time.ToLocal(vo.DeliveredAt.Value).ToString("dd MMM") : "")</div>
+      </div>
+      @if (!string.IsNullOrEmpty(vo.TrackingNumber)) { <p>Tracking number: <strong class="text-gold">@vo.TrackingNumber</strong></p> }
+      else if (vo.Status == FulfillmentStatus.Pending) { <p class="hint">The shop is preparing your parcel.</p> }
+    }
+
+    @foreach (var i in vo.Items)
+    {
+      <div class="order-item-row">
+        <span>
+          <a asp-controller="Shop" asp-action="Details" asp-route-id="@i.ProductId">@i.ProductName</a>
+          <span class="hint">(@i.Size, @i.Color) × @i.Quantity</span>
+          @if (vo.Status == FulfillmentStatus.Delivered)
+          {
+            <a asp-controller="Shop" asp-action="Details" asp-route-id="@i.ProductId" asp-fragment="reviews" class="text-gold" style="margin-left:.5rem">★ Write a review</a>
+          }
+        </span>
+        <span class="order-item-price">@Money.Format(i.UnitPrice * i.Quantity)</span>
+      </div>
+    }
+    <div class="order-item-row"><span>Shipping</span><span>@Money.Format(vo.ShippingFee)</span></div>
+    @if (vo.VendorDiscount + vo.PlatformDiscountShare > 0)
+    {
+      <div class="order-item-row"><span>Discounts</span><span>−@Money.Format(vo.VendorDiscount + vo.PlatformDiscountShare)</span></div>
+    }
+    <div class="order-item-row"><strong>Shop total</strong><strong class="text-gold">@Money.Format(vo.Total)</strong></div>
+  </div>
+}

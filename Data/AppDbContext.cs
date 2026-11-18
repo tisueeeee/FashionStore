@@ -1,0 +1,156 @@
+using FashionStore.Models.Entities;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace FashionStore.Data;
+
+public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, int>
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<Vendor> Vendors => Set<Vendor>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductSku> ProductSkus => Set<ProductSku>();
+    public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<Promotion> Promotions => Set<Promotion>();
+    public DbSet<Cart> Carts => Set<Cart>();
+    public DbSet<CartItem> CartItems => Set<CartItem>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<VendorOrder> VendorOrders => Set<VendorOrder>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<ProcessedStripeEvent> ProcessedStripeEvents => Set<ProcessedStripeEvent>();
+    public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder cb)
+    {
+        cb.Properties<decimal>().HavePrecision(18, 2);
+        cb.Properties<Enum>().HaveConversion<string>().HaveMaxLength(30); // readable enum values in SQL
+    }
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        base.OnModelCreating(b);
+
+        // SQL Server rejects multiple cascade paths, so default every app FK to Restrict
+        // (Identity's own FKs are untouched) and opt in to cascade only for parent->child compositions below.
+        foreach (var fk in b.Model.GetEntityTypes()
+                     .Where(e => e.ClrType.Namespace == typeof(Product).Namespace)
+                     .SelectMany(e => e.GetForeignKeys()))
+            fk.DeleteBehavior = DeleteBehavior.Restrict;
+
+        // ── Users / Vendors ──
+        b.Entity<ApplicationUser>().HasOne(u => u.Vendor).WithOne(v => v.User)
+            .HasForeignKey<Vendor>(v => v.UserId);
+        b.Entity<Vendor>(e =>
+        {
+            e.HasIndex(v => v.UserId).IsUnique();     // one user -> at most one shop
+            e.HasIndex(v => v.BrandName).IsUnique();
+        });
+
+        // ── Catalog ──
+        b.Entity<Category>(e =>
+        {
+            e.HasIndex(c => c.Slug).IsUnique();
+            e.HasData(
+                new Category { Id = 1, Name = "Shirt", Slug = "shirt" },
+                new Category { Id = 2, Name = "Pants", Slug = "pants" },
+                new Category { Id = 3, Name = "Dress", Slug = "dress" });
+        });
+
+        b.Entity<Product>(e =>
+        {
+            e.HasIndex(p => p.VendorId);
+            e.HasIndex(p => new { p.CategoryId, p.IsActive });
+            e.HasMany(p => p.Skus).WithOne(s => s.Product).HasForeignKey(s => s.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(p => p.Reviews).WithOne(r => r.Product).HasForeignKey(r => r.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<ProductSku>(e =>
+        {
+            e.HasIndex(s => s.SkuCode).IsUnique();
+            e.HasIndex(s => new { s.ProductId, s.Size, s.Color }).IsUnique();
+            e.HasIndex(s => new { s.Size, s.Color, s.Price }); // supports the size/colour/price filters
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_ProductSkus_Stock", "[StockQuantity] >= 0"); // can never go negative
+                t.HasCheckConstraint("CK_ProductSkus_Price", "[Price] >= 0");
+            });
+        });
+
+        b.Entity<Review>(e =>
+        {
+            e.HasIndex(r => new { r.ProductId, r.UserId }).IsUnique(); // one review per buyer per product
+            e.ToTable(t => t.HasCheckConstraint("CK_Reviews_Rating", "[Rating] BETWEEN 1 AND 5"));
+        });
+
+        // ── Promotions ──
+        b.Entity<Promotion>(e =>
+        {
+            e.HasIndex(p => p.Code).IsUnique();
+            e.HasOne(p => p.Vendor).WithMany(v => v.Promotions).HasForeignKey(p => p.VendorId);
+            e.HasOne(p => p.CreatedBy).WithMany().HasForeignKey(p => p.CreatedByUserId);
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Promotions_Scope",
+                    "([Scope] = 'Platform' AND [VendorId] IS NULL) OR ([Scope] = 'Vendor' AND [VendorId] IS NOT NULL)");
+                t.HasCheckConstraint("CK_Promotions_Value", "[DiscountValue] > 0");
+            });
+        });
+
+        // ── Cart ──
+        b.Entity<Cart>(e =>
+        {
+            e.HasIndex(c => c.UserId).IsUnique();
+            e.HasOne(c => c.User).WithOne(u => u.Cart).HasForeignKey<Cart>(c => c.UserId);
+            e.HasMany(c => c.Items).WithOne(i => i.Cart).HasForeignKey(i => i.CartId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<CartItem>(e =>
+        {
+            e.HasIndex(i => new { i.CartId, i.SkuId }).IsUnique();
+            e.ToTable(t => t.HasCheckConstraint("CK_CartItems_Qty", "[Quantity] > 0"));
+        });
+
+        // ── Orders ──
+        b.Entity<Order>(e =>
+        {
+            e.HasIndex(o => o.OrderNumber).IsUnique();
+            e.HasIndex(o => new { o.BuyerId, o.CreatedAt });
+            e.HasOne(o => o.Buyer).WithMany(u => u.Orders).HasForeignKey(o => o.BuyerId);
+            e.HasOne(o => o.PlatformPromotion).WithMany().HasForeignKey(o => o.PlatformPromotionId);
+            e.HasMany(o => o.VendorOrders).WithOne(v => v.Order).HasForeignKey(v => v.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(o => o.Payments).WithOne(p => p.Order).HasForeignKey(p => p.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<VendorOrder>(e =>
+        {
+            e.HasIndex(v => new { v.VendorId, v.Status });
+            e.HasOne(v => v.Vendor).WithMany(x => x.VendorOrders).HasForeignKey(v => v.VendorId);
+            e.HasOne(v => v.VendorPromotion).WithMany().HasForeignKey(v => v.VendorPromotionId);
+            e.HasMany(v => v.Items).WithOne(i => i.VendorOrder).HasForeignKey(i => i.VendorOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<OrderItem>(e =>
+            e.ToTable(t => t.HasCheckConstraint("CK_OrderItems_Qty", "[Quantity] > 0")));
+
+        b.Entity<Payment>(e =>
+        {
+            e.HasIndex(p => p.StripeCheckoutSessionId).IsUnique()
+                .HasFilter("[StripeCheckoutSessionId] IS NOT NULL");
+            e.HasIndex(p => p.ReceiptNumber).IsUnique().HasFilter("[ReceiptNumber] IS NOT NULL");
+        });
+
+        b.Entity<ActivityLog>(e =>
+        {
+            e.HasIndex(a => a.CreatedAt);
+            e.HasOne(a => a.User).WithMany().HasForeignKey(a => a.UserId);
+        });
+    }
+}

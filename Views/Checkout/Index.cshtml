@@ -1,0 +1,137 @@
+@model CheckoutViewModel
+@inject IWebHostEnvironment Env
+@{
+  ViewData["Title"] = "Checkout";
+  var p = Model.Pricing;
+}
+<div class="breadcrumb">
+  <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
+  <a asp-controller="Cart" asp-action="Index">Cart</a><span class="sep">/</span>
+  <span class="current">Checkout</span>
+</div>
+
+<div class="checkout-steps">
+  <div class="step done">① Cart</div>
+  <div class="step active">② Shipping &amp; Review</div>
+  <div class="step">③ Payment</div>
+</div>
+
+<form method="post" asp-action="Pay" id="checkoutForm">
+  <div class="cart-layout">
+    <div>
+      @* ───── shipping ───── *@
+      <div class="card plain mb-2">
+        <h3 class="checkout-section-title">Shipping Information</h3>
+        <div asp-validation-summary="ModelOnly" class="text-error"></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ShippingName">Full name</label>
+            <input id="ShippingName" name="ShippingName" class="form-control" value="@Model.Form.ShippingName" maxlength="150" required />
+            @Html.ValidationMessage("ShippingName", new { @class = "field-error" })
+          </div>
+          <div class="form-group">
+            <label for="ShippingPhone">Phone</label>
+            <input id="ShippingPhone" name="ShippingPhone" class="form-control" value="@Model.Form.ShippingPhone" maxlength="30" inputmode="tel" placeholder="012-3456789" required />
+            <span class="hint">Malaysia: 012-3456789. Other countries: start with + and the country code.</span>
+            @Html.ValidationMessage("ShippingPhone", new { @class = "field-error" })
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="ShippingAddress">Shipping address</label>
+          <textarea id="ShippingAddress" name="ShippingAddress" class="form-control" rows="3" minlength="15" maxlength="500" placeholder="No. 12, Jalan Contoh 3, Taman Contoh, 47100 Puchong, Selangor" required>@Model.Form.ShippingAddress</textarea>
+          <span class="hint">House / street, area, city, state and your 5-digit postcode, so the courier can find you.</span>
+          @Html.ValidationMessage("ShippingAddress", new { @class = "field-error" })
+        </div>
+        <div class="form-group">
+          <label for="Note">Note to seller (optional)</label>
+          <textarea id="Note" name="Note" class="form-control" rows="2" maxlength="1000">@Model.Form.Note</textarea>
+        </div>
+      </div>
+
+      @* ───── promo codes ───── *@
+      <div class="card plain mb-2">
+        <h3 class="checkout-section-title">Promo code</h3>
+        <p class="hint">Have a code from a shop or from LuxeThread? Type it and press Apply. You can use one code per shop plus one site-wide code.</p>
+
+        <div class="d-flex" style="gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.5rem">
+          <input type="text" id="code" name="code" class="form-control" style="max-width:260px;text-transform:uppercase" placeholder="e.g. SUMMER10" autocomplete="off" />
+          <button type="submit" id="applyBtn" class="btn btn-outline btn-sm" formaction="@Url.Action("ApplyCode")" formnovalidate>Apply</button>
+        </div>
+
+        @foreach (var g in p.Groups.Where(x => x.VendorPromoCode != null))
+        {
+          <div class="summary-row mt-1">
+            <span><span class="badge badge-success">@g.VendorPromoCode</span> @g.BrandName promotion</span>
+            <span>
+              −@Money.Format(g.VendorDiscount)
+              <button type="submit" class="btn btn-outline btn-sm" formaction="@Url.Action("RemoveCode")" formnovalidate name="removeCode" value="@g.VendorPromoCode">Remove</button>
+            </span>
+          </div>
+        }
+        @if (p.PlatformPromo != null)
+        {
+          <div class="summary-row mt-1">
+            <span><span class="badge badge-success">@p.PlatformPromo.Code</span> Site-wide promotion <span class="hint">(paid by LuxeThread)</span></span>
+            <span>
+              −@Money.Format(p.PlatformDiscount)
+              <button type="submit" class="btn btn-outline btn-sm" formaction="@Url.Action("RemoveCode")" formnovalidate name="removeCode" value="@p.PlatformPromo.Code">Remove</button>
+            </span>
+          </div>
+        }
+      </div>
+
+      @* ───── what is being bought, per shop ───── *@
+      @foreach (var g in p.Groups)
+      {
+        var cartGroup = Model.Cart.Groups.First(x => x.VendorId == g.VendorId);
+        <div class="card plain mb-2">
+          <h3 class="checkout-section-title">Sold by @g.BrandName</h3>
+          @foreach (var l in cartGroup.Lines)
+          {
+            <div class="order-item-row">
+              <span>@l.ProductName <span class="hint">(@l.Size, @l.Color) × @l.Quantity</span></span>
+              <span class="order-item-price">@Money.Format(l.LineTotal)</span>
+            </div>
+          }
+          <div class="order-item-row"><span>Items</span><span>@Money.Format(g.Subtotal)</span></div>
+          @if (g.VendorDiscount > 0) { <div class="order-item-row"><span>Shop promotion (@g.VendorPromoCode)</span><span>−@Money.Format(g.VendorDiscount)</span></div> }
+          @if (g.PlatformShare > 0) { <div class="order-item-row"><span>Site-wide promotion (share)</span><span>−@Money.Format(g.PlatformShare)</span></div> }
+          <div class="order-item-row"><span>Shipping</span><span>@Money.Format(g.ShippingFee)</span></div>
+          <div class="order-item-row"><strong>Shop total</strong><strong class="text-gold">@Money.Format(g.Total)</strong></div>
+        </div>
+      }
+    </div>
+
+    @* ───── summary ───── *@
+    <div class="cart-summary">
+      <h3>Order Summary</h3>
+      <div class="summary-row"><span>Items</span><span>@Money.Format(p.Subtotal)</span></div>
+      @if (p.VendorDiscountTotal > 0) { <div class="summary-row"><span>Shop promotions</span><span>−@Money.Format(p.VendorDiscountTotal)</span></div> }
+      @if (p.PlatformDiscount > 0) { <div class="summary-row"><span>Site-wide promotion</span><span>−@Money.Format(p.PlatformDiscount)</span></div> }
+      <div class="summary-row"><span>Shipping (@p.Groups.Count shop@(p.Groups.Count == 1 ? "" : "s"))</span><span>@Money.Format(p.ShippingTotal)</span></div>
+      <div class="summary-row total"><span>Total</span><span>@Money.Format(p.GrandTotal)</span></div>
+
+      @if (Model.PaymentsConfigured)
+      {
+        <button type="submit" class="btn btn-primary btn-block mt-2">Pay @Money.Format(p.GrandTotal) →</button>
+        <p class="text-center text-muted mt-2 cart-secure-note">🔒 You enter your card on Stripe's secure page.</p>
+        @if (Env.IsDevelopment())
+        {
+          <p class="hint text-center">Test mode: card 4242 4242 4242 4242, any future date, any CVC.</p>
+        }
+      }
+      else
+      {
+        <button type="button" class="btn btn-primary btn-block mt-2" disabled>Pay →</button>
+        <div class="alert alert-warning mt-2">Payments are not set up yet: add your Stripe keys (see the README).</div>
+      }
+    </div>
+  </div>
+</form>
+
+<script>
+  // Pressing Enter in the promo box applies the code instead of paying.
+  document.getElementById('code').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('applyBtn').click(); }
+  });
+</script>

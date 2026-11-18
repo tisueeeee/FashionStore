@@ -1,0 +1,40 @@
+@model List<CategoryRowViewModel>
+@{ Layout = "_AdminLayout"; ViewData["Title"] = "Categories"; }
+<div class="page-head">
+  <h1>Categories</h1>
+  <a class="btn btn-primary btn-sm" asp-action="Create">+ Add category</a>
+</div>
+<p class="hint mb-2">Vendors choose one of these categories for each product, and customers filter the shop by them.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Name</th><th>URL name</th><th>Products</th><th>Vendors</th><th>Actions</th></tr></thead>
+  <tbody>
+  @foreach (var c in Model)
+  {
+    <tr>
+      <td><strong>@c.Name</strong></td>
+      <td class="muted">@c.Slug</td>
+      <td>@c.ProductCount</td>
+      <td>@c.VendorCount</td>
+      <td>
+        <div class="actions">
+          <a class="btn btn-outline btn-sm" asp-action="Edit" asp-route-id="@c.Id">Edit</a>
+          @if (c.ProductCount == 0)
+          {
+            <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="inline"
+                  onsubmit="return confirm('Delete this category?');">
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+          }
+          else
+          {
+            <span class="hint">in use - can't delete</span>
+          }
+        </div>
+      </td>
+    </tr>
+  }
+  </tbody>
+</table>
+</div>

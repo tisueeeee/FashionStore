@@ -1,0 +1,73 @@
+@model HomeViewModel
+@{ ViewData["Title"] = null; }
+<div class="hero">
+  <div class="container">
+    <div class="hero-content">
+      <span class="hero-label">New Collection @DateTime.Now.Year</span>
+      <h1>Dress with <span>Intention</span>.<br />Live with Purpose.</h1>
+      <p>Curated fashion from independent brands, crafted for those who understand that style is a language.</p>
+      <div class="hero-actions">
+        <a asp-controller="Shop" asp-action="Index" class="btn btn-primary">Shop Collection</a>
+        @if (!(User.Identity?.IsAuthenticated == true))
+        {
+          <a asp-controller="Account" asp-action="Register" class="btn btn-outline">Join Now</a>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+@if (Model.Categories.Count > 0)
+{
+  <section class="category-section">
+    <div class="container">
+      <div class="category-grid">
+        @foreach (var c in Model.Categories)
+        {
+          var icon = c.Value switch { "shirt" => "👔", "pants" => "👖", "dress" => "👗", _ => "🏷️" };
+          <a asp-controller="Shop" asp-action="Index" asp-route-category="@c.Value" class="card category-card-link">
+            <div class="card-body category-card-body">
+              <div class="category-icon">@icon</div>
+              <div class="category-label">@c.Label</div>
+              <div class="category-sub">Shop @c.Label.ToLower()</div>
+            </div>
+          </a>
+        }
+      </div>
+    </div>
+  </section>
+}
+
+<section class="featured-section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Featured <span class="text-gold">Pieces</span></h2>
+        <p class="section-sub">Handpicked from our latest arrivals</p>
+      </div>
+      <a asp-controller="Shop" asp-action="Index" class="btn btn-outline btn-sm">View All →</a>
+    </div>
+
+    @if (Model.Featured.Count == 0)
+    {
+      <p class="text-muted">No products yet - vendors are still setting up their shops.</p>
+    }
+    else
+    {
+      <div class="product-grid">
+        @foreach (var p in Model.Featured) { <partial name="_ProductCard" model="p" /> }
+      </div>
+    }
+  </div>
+</section>
+
+<section class="value-props-section">
+  <div class="container">
+    <div class="value-props-grid">
+      <div><div class="page-icon-sm">🚚</div><div class="value-prop-title">Order Tracking</div><div class="value-prop-sub">Follow every parcel to your door</div></div>
+      <div><div class="page-icon-sm">🔒</div><div class="value-prop-title">Secure Payment</div><div class="value-prop-sub">Card payments handled by Stripe</div></div>
+      <div><div class="page-icon-sm">⭐</div><div class="value-prop-title">Verified Reviews</div><div class="value-prop-sub">Only from customers who bought</div></div>
+      <div><div class="page-icon-sm">🏷️</div><div class="value-prop-title">Many Brands</div><div class="value-prop-sub">Independent shops, one cart</div></div>
+    </div>
+  </div>
+</section>

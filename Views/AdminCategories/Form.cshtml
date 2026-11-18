@@ -1,0 +1,33 @@
+@model CategoryFormViewModel
+@{
+  Layout = "_AdminLayout";
+  var isEdit = Model.Id.HasValue;
+  ViewData["Title"] = isEdit ? "Edit category" : "Add category";
+}
+<div class="page-head">
+  <h1>@ViewData["Title"]</h1>
+  <a class="btn btn-outline btn-sm" asp-action="Index">&larr; Back to list</a>
+</div>
+
+<div class="card form-wide" style="max-width:560px">
+  <form method="post" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id">
+    <div asp-validation-summary="ModelOnly" class="text-error"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <div class="form-group">
+      <label asp-for="Name"></label>
+      <input asp-for="Name" class="form-control" placeholder="e.g. Jackets" />
+      <span asp-validation-for="Name" class="field-error"></span>
+    </div>
+
+    <div class="form-group">
+      <label asp-for="Slug"></label>
+      <input asp-for="Slug" class="form-control" placeholder="filled in automatically" />
+      <span class="hint">Used in shop web addresses, e.g. <code>?category=jackets</code>. Leave empty to create it from the name.@(isEdit ? " Changing it changes the web address of this category." : "")</span>
+      <span asp-validation-for="Slug" class="field-error"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a class="btn btn-outline" asp-action="Index">Cancel</a>
+  </form>
+</div>
