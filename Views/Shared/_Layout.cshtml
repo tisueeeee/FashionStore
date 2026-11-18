@@ -1,0 +1,83 @@
+@using Microsoft.Extensions.Options
+@using FashionStore.Options
+@{
+  var isAuth = User.Identity?.IsAuthenticated == true;
+  var fullName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name ?? "";
+  var avatar = User.FindFirst("Avatar")?.Value ?? "/images/default-avatar.svg";
+  var onHome = (Context.Request.Path.Value ?? "/") == "/";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>@(ViewData["Title"] == null ? "LuxeThread - Premium Fashion" : ViewData["Title"] + " – LuxeThread")</title>
+  @* style.css is the original PHP stylesheet (unchanged); site.css only adds ASP.NET-specific extras *@
+  <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
+  <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container navbar-inner">
+    <a asp-controller="Home" asp-action="Index" class="navbar-brand">LUXE<span>THREAD</span></a>
+
+    <ul class="nav-links">
+      <li><a asp-controller="Home" asp-action="Index" class="@(onHome ? "active" : "")">Home</a></li>
+      @await Component.InvokeAsync("NavMenu")
+
+      @if (isAuth)
+      {
+        <li>@await Component.InvokeAsync("CartLink")</li>
+        <li class="nav-dropdown">
+          <a href="#"><img src="@avatar" alt="" class="nav-avatar" /> @fullName ▾</a>
+          <div class="nav-dropdown-menu">
+            <a asp-controller="Account" asp-action="Profile">My Profile</a>
+            <a asp-controller="Orders" asp-action="Index">My Orders</a>
+            @if (User.IsInRole(Roles.Vendor))
+            {
+              <a asp-controller="Vendor" asp-action="Index">My Shop</a>
+            }
+            else
+            {
+              <a asp-controller="Account" asp-action="BecomeVendor">Become a Vendor</a>
+            }
+            @if (User.IsInRole(Roles.Admin))
+            {
+              <a asp-controller="AdminUsers" asp-action="Index">Admin Panel</a>
+            }
+            <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="link">Logout</button></form>
+          </div>
+        </li>
+      }
+      else
+      {
+        <li><a asp-controller="Account" asp-action="Login">Login</a></li>
+        <li><a asp-controller="Account" asp-action="Register">Register</a></li>
+      }
+    </ul>
+  </div>
+</nav>
+
+<div class="container page-section-top">
+  @if (TempData["Success"] is string okMessage)
+  {
+    <div class="alert alert-success">✓ @okMessage</div>
+  }
+  @if (TempData["Error"] is string errorMessage)
+  {
+    <div class="alert alert-error">⚠ @errorMessage</div>
+  }
+  @RenderBody()
+</div>
+
+<footer>
+  <div class="container footer-inner">
+    <div class="footer-brand">LUXETHREAD</div>
+    <div class="footer-copy">© @DateTime.Now.Year LuxeThread. All rights reserved.</div>
+  </div>
+</footer>
+
+<script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

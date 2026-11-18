@@ -1,0 +1,59 @@
+@model ProductListViewModel
+@{ Layout = "_VendorLayout"; ViewData["Title"] = "Products"; }
+<div class="page-head">
+  <h1>Products <span class="hint">(@Model.Total)</span></h1>
+  <a class="btn btn-primary btn-sm" asp-action="Create">+ Add product</a>
+</div>
+
+<form method="get" asp-action="Index" class="toolbar">
+  <input type="search" name="q" value="@Model.Search" placeholder="Search products" />
+  <button type="submit" class="btn btn-outline btn-sm">Search</button>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+  <p class="muted">No products yet. Click &ldquo;Add product&rdquo; to create your first one.</p>
+}
+else
+{
+  <table>
+    <thead><tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach (var p in Model.Items)
+    {
+      <tr>
+        <td>@if (!string.IsNullOrEmpty(p.ImagePath)) { <a href="@p.ImagePath" target="_blank" rel="noopener" title="View full size"><img class="thumb" src="@p.ImagePath" alt="" /></a> }</td>
+        <td>@p.Name <div class="hint">@p.SkuCount variant(s)</div></td>
+        <td>@p.CategoryName</td>
+        <td>
+          @if (p.MinPrice.HasValue)
+          {
+            @(p.MinPrice == p.MaxPrice ? Money.Format(p.MinPrice.Value) : Money.Format(p.MinPrice.Value) + " - " + Money.Format(p.MaxPrice!.Value))
+          }
+          else { <span class="muted">-</span> }
+        </td>
+        <td>@if (p.TotalStock == 0) { <span class="badge badge-danger">Sold out</span> } else { @p.TotalStock }</td>
+        <td>@if (p.IsActive) { <span>Visible</span> } else { <span class="badge badge-danger">Hidden</span> }</td>
+        <td>
+          <div class="actions">
+            <a class="btn btn-outline btn-sm" asp-action="Edit" asp-route-id="@p.Id">Edit</a>
+            <form asp-action="Toggle" asp-route-id="@p.Id" method="post" class="inline">
+              <button type="submit" class="btn btn-outline btn-sm">@(p.IsActive ? "Hide" : "Show")</button>
+            </form>
+            <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="inline"
+                  onsubmit="return confirm('Delete this product? This cannot be undone.');">
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    }
+    </tbody>
+  </table>
+
+  <div class="pager">
+    @if (Model.Page > 1) { <a asp-action="Index" asp-route-q="@Model.Search" asp-route-page="@(Model.Page - 1)">&laquo; Previous</a> }
+    <span>Page @Model.Page of @Model.TotalPages</span>
+    @if (Model.Page < Model.TotalPages) { <a asp-action="Index" asp-route-q="@Model.Search" asp-route-page="@(Model.Page + 1)">Next &raquo;</a> }
+  </div>
+}

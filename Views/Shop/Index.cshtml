@@ -1,0 +1,102 @@
+@model ShopIndexViewModel
+@{
+  var categoryName = Model.Categories.FirstOrDefault(c => c.Value == Model.Category)?.Label;
+  ViewData["Title"] = Model.Brand ?? categoryName ?? "Shop";
+}
+<div class="products-wrap">
+  <div class="breadcrumb">
+    <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
+    <a asp-action="Index">Shop</a>
+    @if (categoryName != null) { <span class="sep">/</span><a asp-action="Index" asp-route-category="@Model.Category">@categoryName</a> }
+    @if (Model.Brand != null) { <span class="sep">/</span><span class="current">@Model.Brand</span> }
+  </div>
+
+  <div class="section-header mb-3">
+    <h2 class="section-title">
+      @(Model.Brand ?? categoryName ?? "All Products")
+      <span class="text-muted product-count-label">(@Model.Total)</span>
+    </h2>
+  </div>
+
+  @* ───── filters: category, brand, size, colour, price, search, sort ───── *@
+  <form method="get" asp-action="Index" class="filter-bar" id="filterForm">
+    <input type="hidden" name="category" id="categoryInput" value="@Model.Category" />
+    <button type="button" class="filter-tag @(Model.Category == null ? "active" : "")" data-category="">All</button>
+    @foreach (var c in Model.Categories)
+    {
+      <button type="button" class="filter-tag @(Model.Category == c.Value ? "active" : "")" data-category="@c.Value">@c.Label</button>
+    }
+
+    <select name="brand" class="form-control filter-brand-select" onchange="this.form.submit()" aria-label="Brand">
+      <option value="">All Brands</option>
+      @foreach (var b in Model.Brands) { <option value="@b" selected="@(Model.Brand == b)">@b</option> }
+    </select>
+
+    <select name="size" class="form-control" onchange="this.form.submit()" aria-label="Size">
+      <option value="">All Sizes</option>
+      @foreach (var s in Model.Sizes) { <option value="@s" selected="@(Model.Size == s)">@s</option> }
+    </select>
+
+    <select name="color" class="form-control" onchange="this.form.submit()" aria-label="Colour">
+      <option value="">All Colours</option>
+      @foreach (var c in Model.Colors) { <option value="@c" selected="@(Model.Color == c)">@c</option> }
+    </select>
+
+    <input type="number" name="minPrice" class="form-control" min="0" step="0.01" placeholder="Min price" value="@Model.MinPrice" aria-label="Minimum price" />
+    <input type="number" name="maxPrice" class="form-control" min="0" step="0.01" placeholder="Max price" value="@Model.MaxPrice" aria-label="Maximum price" />
+
+    <input type="text" name="q" class="form-control filter-search-input" placeholder="🔍 Search products…" value="@Model.Q" />
+
+    <select name="sort" class="form-control filter-sort-select" onchange="this.form.submit()" aria-label="Sort">
+      <option value="newest" selected="@(Model.Sort == "newest")">Newest First</option>
+      <option value="price_asc" selected="@(Model.Sort == "price_asc")">Price: Low → High</option>
+      <option value="price_desc" selected="@(Model.Sort == "price_desc")">Price: High → Low</option>
+    </select>
+
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    @if (Model.HasFilters) { <a asp-action="Index" class="btn btn-outline btn-sm">Clear</a> }
+  </form>
+
+  @if (Model.Items.Count == 0)
+  {
+    <div class="no-products-state">
+      <div class="no-products-icon">🔍</div>
+      <p>No products found. Try a different filter.</p>
+      <a asp-action="Index" class="btn btn-outline btn-sm mt-2">Clear Filters</a>
+    </div>
+  }
+  else
+  {
+    <div class="product-grid">
+      @foreach (var p in Model.Items) { <partial name="_ProductCard" model="p" /> }
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+      <div class="pagination">
+        @if (Model.Page > 1)
+        {
+          <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page - 1)" asp-route-category="@Model.Category" asp-route-brand="@Model.Brand" asp-route-size="@Model.Size" asp-route-color="@Model.Color" asp-route-minPrice="@Model.MinPrice" asp-route-maxPrice="@Model.MaxPrice" asp-route-q="@Model.Q" asp-route-sort="@Model.Sort">‹ Prev</a>
+        }
+        @for (var i = Math.Max(1, Model.Page - 2); i <= Math.Min(Model.TotalPages, Model.Page + 2); i++)
+        {
+          <a class="page-link @(i == Model.Page ? "active" : "")" asp-action="Index" asp-route-page="@i" asp-route-category="@Model.Category" asp-route-brand="@Model.Brand" asp-route-size="@Model.Size" asp-route-color="@Model.Color" asp-route-minPrice="@Model.MinPrice" asp-route-maxPrice="@Model.MaxPrice" asp-route-q="@Model.Q" asp-route-sort="@Model.Sort">@i</a>
+        }
+        @if (Model.Page < Model.TotalPages)
+        {
+          <a class="page-link" asp-action="Index" asp-route-page="@(Model.Page + 1)" asp-route-category="@Model.Category" asp-route-brand="@Model.Brand" asp-route-size="@Model.Size" asp-route-color="@Model.Color" asp-route-minPrice="@Model.MinPrice" asp-route-maxPrice="@Model.MaxPrice" asp-route-q="@Model.Q" asp-route-sort="@Model.Sort">Next ›</a>
+        }
+      </div>
+    }
+  }
+</div>
+
+<script>
+  // The category pills submit the filter form with the chosen category.
+  document.querySelectorAll('#filterForm .filter-tag').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.getElementById('categoryInput').value = btn.dataset.category;
+      document.getElementById('filterForm').submit();
+    });
+  });
+</script>

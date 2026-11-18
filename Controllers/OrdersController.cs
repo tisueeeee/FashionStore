@@ -1,0 +1,117 @@
+using System.Security.Claims;
+using FashionStore.Data;
+using FashionStore.Models.Enums;
+using FashionStore.Models.ViewModels;
+using FashionStore.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace FashionStore.Controllers;
+
+/// <summary>The buyer's own orders: list, tracking, e-receipt, pay again / cancel an unpaid order.</summary>
+[Authorize]
+[Route("orders")]
+public class OrdersController : Controller
+{
+    private readonly AppDbContext _db;
+    private readonly IPaymentService _payments;
+
+    public OrdersController(AppDbContext db, IPaymentService payments)
+    {
+        _db = db;
+        _payments = payments;
+    }
+
+    private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    [HttpGet("")]
+    public async Task<IActionResult> Index()
+    {
+        var rows = await _db.Orders.AsNoTracking().Where(o => o.BuyerId == UserId)
+            .OrderByDescending(o => o.CreatedAt)
+            .Select(o => new OrderRowViewModel
+            {
+                Id = o.Id,
+                OrderNumber = o.OrderNumber,
+                CreatedAt = o.CreatedAt,
+                GrandTotal = o.GrandTotal,
+                Status = o.Status,
+                ItemCount = o.VendorOrders.SelectMany(v => v.Items).Sum(i => (int?)i.Quantity) ?? 0,
+                ShopCount = o.VendorOrders.Count,
+                ShippedCount = o.VendorOrders.Count(v => v.Status == FulfillmentStatus.Shipped),
+                DeliveredCount = o.VendorOrders.Count(v => v.Status == FulfillmentStatus.Delivered)
+            }).ToListAsync();
+        return View(rows);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Details(int id)
+    {
+        var order = await LoadAsync(id);
+        return order == null ? NotFound() : View(order);
+    }
+
+    [HttpGet("{id:int}/receipt")]
+    public async Task<IActionResult> Receipt(int id)
+    {
+        var order = await LoadAsync(id);
+        if (order == null) return NotFound();
+        if (order.Status != OrderStatus.Paid)
+        {
+            TempData["Error"] = "A receipt is only available for paid orders.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        return View(order);
+    }
+
+    [HttpPost("{id:int}/pay")]
+    public async Task<IActionResult> Pay(int id)
+    {
+        var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == id && o.BuyerId == UserId);
+        if (order == null) return NotFound();
+        if (order.Status != OrderStatus.PendingPayment) return RedirectToAction(nameof(Details), new { id });
+
+        // is everything still in stock?
+        var needed = await _db.OrderItems.Where(i => i.VendorOrder.OrderId == id)
+            .GroupBy(i => new { i.SkuId, i.ProductName })
+            .Select(g => new { g.Key.SkuId, g.Key.ProductName, Qty = g.Sum(i => i.Quantity) }).ToListAsync();
+        var skuIds = needed.Select(n => n.SkuId).ToList();
+        var stock = await _db.ProductSkus.AsNoTracking().Where(s => skuIds.Contains(s.Id))
+            .ToDictionaryAsync(s => s.Id, s => s.StockQuantity);
+        var short1 = needed.FirstOrDefault(n => !stock.TryGetValue(n.SkuId, out var have) || have < n.Qty);
+        if (short1 != null)
+        {
+            TempData["Error"] = $"\"{short1.ProductName}\" is no longer available in that quantity. Please cancel this order and place a new one.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var baseUrl = $"{Request.Scheme}://{Request.Host}";
+        var (url, error) = await _payments.CreateCheckoutSessionAsync(order,
+            $"{baseUrl}/checkout/success?session_id={{CHECKOUT_SESSION_ID}}",
+            $"{baseUrl}/orders/{id}", User.FindFirstValue(ClaimTypes.Email));
+        if (url == null)
+        {
+            TempData["Error"] = error ?? "The payment page could not be opened.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        Response.Headers.Location = url;
+        return StatusCode(StatusCodes.Status303SeeOther);
+    }
+
+    [HttpPost("{id:int}/cancel")]
+    public async Task<IActionResult> CancelOrder(int id)
+    {
+        if (!await _db.Orders.AnyAsync(o => o.Id == id && o.BuyerId == UserId)) return NotFound();
+        await _payments.CancelPendingAsync(UserId, id);
+        TempData["Success"] = "The unpaid order was cancelled.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private Task<Models.Entities.Order?> LoadAsync(int id) =>
+        _db.Orders.AsNoTracking()
+            .Include(o => o.VendorOrders).ThenInclude(v => v.Vendor)
+            .Include(o => o.VendorOrders).ThenInclude(v => v.Items)
+            .Include(o => o.Payments)
+            .FirstOrDefaultAsync(o => o.Id == id && o.BuyerId == UserId);
+}

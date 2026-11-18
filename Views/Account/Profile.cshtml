@@ -1,0 +1,29 @@
+@model ProfileViewModel
+@{ ViewData["Title"] = "My profile"; }
+<div class="card narrow" style="max-width:560px">
+  <h1>My profile</h1>
+  <form asp-action="Profile" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="ModelOnly" class="text-error"></div>
+
+    <partial name="_ImageUpload" model="@(new ImageUploadField { Id = "avatar", Name = "AvatarFile", Label = "Profile picture", CurrentPath = Model.CurrentAvatar, RemoveName = "RemoveAvatar", RemoveLabel = "Remove my picture", Round = true })" />
+    <span asp-validation-for="AvatarFile" class="field-error"></span>
+
+    <label>Email</label>
+    <input value="@Model.Email" disabled />
+
+    <label asp-for="FullName"></label>
+    <input asp-for="FullName" />
+    <span asp-validation-for="FullName" class="field-error"></span>
+
+    <label asp-for="Phone"></label>
+    <input asp-for="Phone" placeholder="012-3456789" />
+    <span asp-validation-for="Phone" class="field-error"></span>
+
+    <label asp-for="Address"></label>
+    <textarea asp-for="Address" rows="3" placeholder="No. 12, Jalan Contoh 3, Taman Contoh, 47100 Puchong, Selangor"></textarea>
+    <span class="hint">Used to pre-fill checkout. Include your 5-digit postcode.</span>
+    <span asp-validation-for="Address" class="field-error"></span>
+
+    <button type="submit" class="btn btn-primary mt-2">Save</button>
+  </form>
+</div>

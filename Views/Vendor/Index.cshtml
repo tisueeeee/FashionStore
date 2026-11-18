@@ -1,0 +1,39 @@
+@model VendorDashboardViewModel
+@{ Layout = "_VendorLayout"; ViewData["Title"] = "Dashboard"; }
+<div class="page-head">
+  <h1>@Model.BrandName</h1>
+  <a class="btn btn-primary btn-sm" asp-controller="VendorProducts" asp-action="Create">+ Add product</a>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="num">@Model.ProductCount</div><div class="lbl">Products</div></div>
+  <div class="stat @(Model.PendingShipmentCount > 0 ? "warn" : "")"><div class="num">@Model.PendingShipmentCount</div><div class="lbl">Orders to ship</div></div>
+  <div class="stat"><div class="num">@Model.ShippedCount</div><div class="lbl">Shipped, not delivered</div></div>
+  <div class="stat @(Model.OutOfStockCount > 0 ? "warn" : "")"><div class="num">@Model.OutOfStockCount</div><div class="lbl">Variants sold out</div></div>
+  <div class="stat"><div class="num">@Model.LowStockCount</div><div class="lbl">Low stock (&le; @Model.LowStockThreshold)</div></div>
+  <div class="stat"><div class="num">@Model.ActivePromotions</div><div class="lbl">Active promotions</div></div>
+  <div class="stat"><div class="num">@Money.Format(Model.Revenue)</div><div class="lbl">Revenue (paid orders)</div></div>
+</div>
+
+<h2>Needs restocking</h2>
+@if (Model.LowStock.Count == 0)
+{
+  <p class="muted">All variants are well stocked.</p>
+}
+else
+{
+  <table>
+    <thead><tr><th>Product</th><th>Size</th><th>Colour</th><th>Stock</th></tr></thead>
+    <tbody>
+    @foreach (var s in Model.LowStock)
+    {
+      <tr>
+        <td><a asp-controller="VendorProducts" asp-action="Edit" asp-route-id="@s.ProductId">@s.ProductName</a></td>
+        <td>@s.Size</td><td>@s.Color</td>
+        <td>@if (s.Stock == 0) { <span class="badge badge-danger">Sold out</span> } else { @s.Stock }</td>
+      </tr>
+    }
+    </tbody>
+  </table>
+  <p><a asp-controller="VendorProducts" asp-action="Inventory">Update stock &raquo;</a></p>
+}

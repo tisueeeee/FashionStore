@@ -1,0 +1,23 @@
+@model BecomeVendorViewModel
+@{ ViewData["Title"] = "Become a vendor"; }
+<div class="card narrow">
+  <h1>Open your shop</h1>
+  <p class="hint">You stay a buyer too - you can keep shopping with the same account.</p>
+  <form asp-action="BecomeVendor" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-error"></div>
+
+    <label asp-for="BrandName"></label>
+    <input asp-for="BrandName" />
+    <span asp-validation-for="BrandName" class="field-error"></span>
+
+    <label asp-for="Description"></label>
+    <textarea asp-for="Description" rows="4"></textarea>
+    <span asp-validation-for="Description" class="field-error"></span>
+
+    <label asp-for="ContactEmail"></label>
+    <input asp-for="ContactEmail" />
+    <span asp-validation-for="ContactEmail" class="field-error"></span>
+
+    <button type="submit" class="btn btn-primary">Create my shop</button>
+  </form>
+</div>

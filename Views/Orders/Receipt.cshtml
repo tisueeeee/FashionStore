@@ -1,0 +1,60 @@
+@model Order
+@inject ILocalTime Time
+@{
+  ViewData["Title"] = "Receipt " + Model.OrderNumber;
+  var pay = Model.Payments.Where(x => x.Status == PaymentStatus.Succeeded).OrderByDescending(x => x.Id).FirstOrDefault();
+  var receiptNo = pay?.ReceiptNumber ?? ("RC-" + Model.OrderNumber);
+}
+<div class="no-print mb-2 d-flex" style="gap:.5rem;justify-content:center;flex-wrap:wrap">
+  <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline btn-sm">← Back to order</a>
+  <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨 Print / Save as PDF</button>
+  @if (!string.IsNullOrEmpty(pay?.ReceiptUrl)) { <a href="@pay.ReceiptUrl" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Stripe receipt</a> }
+</div>
+
+<div class="receipt">
+  <div class="receipt-head">
+    <div>
+      <div class="receipt-brand">LUXETHREAD</div>
+      <div class="receipt-title">E-RECEIPT</div>
+    </div>
+    <div class="receipt-ref">
+      <div><strong>Receipt:</strong> @receiptNo</div>
+      <div><strong>Order:</strong> @Model.OrderNumber</div>
+      <div><strong>Date:</strong> @(Model.PaidAt.HasValue ? Time.ToLocal(Model.PaidAt.Value).ToString("dd MMM yyyy HH:mm") : "")</div>
+      <div><strong>Paid by:</strong> @(pay?.Provider == "Stripe" ? "Card (Stripe)" : "No payment needed")@(pay?.CardLast4 != null ? " ending " + pay.CardLast4 : "")</div>
+    </div>
+  </div>
+
+  <div class="receipt-block">
+    <strong>Billed &amp; shipped to</strong><br />
+    @Model.ShippingName · @Model.ShippingPhone<br />@Model.ShippingAddress
+  </div>
+
+  @foreach (var vo in Model.VendorOrders)
+  {
+    <div class="receipt-block">
+      <strong>Sold by @vo.Vendor.BrandName</strong>
+      <table class="receipt-table">
+        <thead><tr><th>Item</th><th>Variant</th><th class="r">Unit</th><th class="r">Qty</th><th class="r">Amount</th></tr></thead>
+        <tbody>
+        @foreach (var i in vo.Items)
+        {
+          <tr><td>@i.ProductName</td><td>@i.Size / @i.Color</td><td class="r">@Money.Format(i.UnitPrice)</td><td class="r">@i.Quantity</td><td class="r">@Money.Format(i.UnitPrice * i.Quantity)</td></tr>
+        }
+        </tbody>
+      </table>
+      <div class="receipt-line"><span>Shipping</span><span>@Money.Format(vo.ShippingFee)</span></div>
+      @if (vo.VendorDiscount > 0) { <div class="receipt-line"><span>Shop promotion</span><span>−@Money.Format(vo.VendorDiscount)</span></div> }
+      @if (vo.PlatformDiscountShare > 0) { <div class="receipt-line"><span>Site-wide promotion (share)</span><span>−@Money.Format(vo.PlatformDiscountShare)</span></div> }
+    </div>
+  }
+
+  <div class="receipt-totals">
+    <div class="receipt-line"><span>Items</span><span>@Money.Format(Model.Subtotal)</span></div>
+    <div class="receipt-line"><span>Shipping</span><span>@Money.Format(Model.ShippingTotal)</span></div>
+    @if (Model.DiscountTotal > 0) { <div class="receipt-line"><span>Total discounts</span><span>−@Money.Format(Model.DiscountTotal)</span></div> }
+    <div class="receipt-line grand"><span>Total paid</span><span>@Money.Format(Model.GrandTotal)</span></div>
+  </div>
+
+  <div class="receipt-foot">Thank you for shopping with LuxeThread. Keep this receipt for your records.</div>
+</div>

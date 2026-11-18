@@ -1,0 +1,111 @@
+@model ProductFormViewModel
+@{
+  Layout = "_VendorLayout";
+  var isEdit = Model.Id.HasValue;
+  ViewData["Title"] = isEdit ? "Edit product" : "Add product";
+}
+<h1>@ViewData["Title"]</h1>
+
+<div class="card form-wide">
+  <form method="post" enctype="multipart/form-data" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" id="productForm">
+    <div asp-validation-summary="All" class="text-error"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <label asp-for="Name"></label>
+    <input asp-for="Name" />
+    <span asp-validation-for="Name" class="field-error"></span>
+
+    <div class="row2">
+      <div>
+        <label asp-for="CategoryId"></label>
+        <select asp-for="CategoryId" asp-items="Model.Categories">
+          <option value="0">-- choose --</option>
+        </select>
+        <span asp-validation-for="CategoryId" class="field-error"></span>
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <label class="check"><input asp-for="IsActive" /> @Html.DisplayNameFor(m => m.IsActive)</label>
+      </div>
+    </div>
+
+    <label asp-for="Description"></label>
+    <textarea asp-for="Description" rows="5"></textarea>
+    <span asp-validation-for="Description" class="field-error"></span>
+
+    <partial name="_ImageUpload" model="@(new ImageUploadField { Id = "productImage", Name = "ImageFile", Label = "Product image", CurrentPath = Model.CurrentImagePath, RemoveName = "RemoveImage" })" />
+    <span asp-validation-for="ImageFile" class="field-error"></span>
+
+    <h2>Variants (size &amp; colour)</h2>
+    <p class="hint">Each variant has its own price and stock. Stock goes down by itself when a customer pays, and a sold-out variant cannot be bought.</p>
+
+    <datalist id="sizes">
+      <option value="XS"></option><option value="S"></option><option value="M"></option>
+      <option value="L"></option><option value="XL"></option><option value="XXL"></option><option value="Free"></option>
+    </datalist>
+
+    <table class="sku-table">
+      <thead><tr><th>Size</th><th>Colour</th><th>Price</th><th>Stock</th><th>SKU code</th><th>Active</th><th></th></tr></thead>
+      <tbody id="skuBody">
+      @for (var i = 0; i < Model.Skus.Count; i++)
+      {
+        <tr class="sku-row">
+          <td>
+            <input type="hidden" asp-for="Skus[i].Id" />
+            <input type="hidden" asp-for="Skus[i].RowVersion" />
+            <input asp-for="Skus[i].Size" list="sizes" />
+          </td>
+          <td><input asp-for="Skus[i].Color" /></td>
+          <td><input asp-for="Skus[i].Price" type="number" step="0.01" min="0.01" class="num-input" /></td>
+          <td><input asp-for="Skus[i].StockQuantity" type="number" min="0" class="num-input" /></td>
+          <td><input asp-for="Skus[i].SkuCode" placeholder="auto" /></td>
+          <td><input asp-for="Skus[i].IsActive" /></td>
+          <td><button type="button" class="btn btn-outline btn-sm remove-sku">Remove</button></td>
+        </tr>
+      }
+      </tbody>
+    </table>
+    <p><button type="button" class="btn btn-outline btn-sm" id="addSku">+ Add variant</button></p>
+
+    <button type="submit" class="btn btn-primary">@(isEdit ? "Save changes" : "Create product")</button>
+    <a class="btn btn-outline" style="text-decoration:none;display:inline-block" asp-action="Index">Cancel</a>
+  </form>
+</div>
+
+<template id="skuTemplate">
+  <tr class="sku-row">
+    <td><input name="Skus[__i__].Size" list="sizes" /></td>
+    <td><input name="Skus[__i__].Color" /></td>
+    <td><input name="Skus[__i__].Price" type="number" step="0.01" min="0.01" class="num-input" /></td>
+    <td><input name="Skus[__i__].StockQuantity" type="number" min="0" value="0" class="num-input" /></td>
+    <td><input name="Skus[__i__].SkuCode" placeholder="auto" /></td>
+    <td><input name="Skus[__i__].IsActive" type="checkbox" value="true" checked /></td>
+    <td><button type="button" class="btn btn-outline btn-sm remove-sku">Remove</button></td>
+  </tr>
+</template>
+
+<script>
+  (function () {
+    var body = document.getElementById('skuBody');
+    function reindex() {
+      var rows = body.querySelectorAll('tr.sku-row');
+      for (var i = 0; i < rows.length; i++) {
+        var fields = rows[i].querySelectorAll('[name]');
+        for (var j = 0; j < fields.length; j++) {
+          fields[j].name = fields[j].name.replace(/Skus\[(\d+|__i__)\]/, 'Skus[' + i + ']');
+        }
+      }
+    }
+    document.getElementById('addSku').addEventListener('click', function () {
+      body.appendChild(document.getElementById('skuTemplate').content.cloneNode(true));
+      reindex();
+    });
+    body.addEventListener('click', function (e) {
+      if (e.target.classList.contains('remove-sku')) {
+        e.target.closest('tr').remove();
+        reindex();
+      }
+    });
+    document.getElementById('productForm').addEventListener('submit', reindex);
+  })();
+</script>

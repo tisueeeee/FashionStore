@@ -1,0 +1,17 @@
+@{
+  Layout = "_Layout";
+  var c = ViewContext.RouteData.Values["controller"]?.ToString();
+  var a = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="sidebar-title">My shop</div>
+    <a asp-controller="Vendor" asp-action="Index" class="@(c == "Vendor" && a == "Index" ? "active" : "")">Dashboard</a>
+    <a asp-controller="VendorProducts" asp-action="Index" class="@(c == "VendorProducts" && a != "Inventory" ? "active" : "")">Products</a>
+    <a asp-controller="VendorProducts" asp-action="Inventory" class="@(a == "Inventory" ? "active" : "")">Inventory</a>
+    <a asp-controller="VendorPromotions" asp-action="Index" class="@(c == "VendorPromotions" ? "active" : "")">Promotions</a>
+    <a asp-controller="VendorOrders" asp-action="Index" class="@(c == "VendorOrders" ? "active" : "")">Orders</a>
+    <a asp-controller="Vendor" asp-action="Profile" class="@(c == "Vendor" && a == "Profile" ? "active" : "")">Brand profile</a>
+  </aside>
+  <div class="admin-content">@RenderBody()</div>
+</div>

@@ -1,0 +1,113 @@
+using System.ComponentModel.DataAnnotations;
+using FashionStore.Models.Validation;
+
+namespace FashionStore.Models.ViewModels;
+
+public class RegisterViewModel
+{
+    [Required, StringLength(120), Display(Name = "Full name")]
+    public string FullName { get; set; } = "";
+
+    [Required, EmailAddress, StringLength(180)]
+    public string Email { get; set; } = "";
+
+    [ContactNumber, StringLength(30)]
+    public string? Phone { get; set; }
+
+    [Required, DataType(DataType.Password), StringLength(100, MinimumLength = 8)]
+    public string Password { get; set; } = "";
+
+    [DataType(DataType.Password), Compare(nameof(Password), ErrorMessage = "Passwords do not match."), Display(Name = "Confirm password")]
+    public string ConfirmPassword { get; set; } = "";
+
+    [Display(Name = "I also want to sell on LuxeThread (register as a vendor)")]
+    public bool RegisterAsVendor { get; set; }
+
+    [StringLength(100), Display(Name = "Brand / shop name")]
+    public string? BrandName { get; set; }
+}
+
+public class LoginViewModel
+{
+    [Required, EmailAddress]
+    public string Email { get; set; } = "";
+
+    [Required, DataType(DataType.Password)]
+    public string Password { get; set; } = "";
+
+    [Display(Name = "Remember me")]
+    public bool RememberMe { get; set; }
+
+    public string? ReturnUrl { get; set; }
+}
+
+public class ForgotPasswordViewModel
+{
+    [Required, EmailAddress]
+    public string Email { get; set; } = "";
+}
+
+public class ResetPasswordViewModel
+{
+    [Required, EmailAddress]
+    public string Email { get; set; } = "";
+
+    [Required]
+    public string Token { get; set; } = "";
+
+    [Required, DataType(DataType.Password), StringLength(100, MinimumLength = 8), Display(Name = "New password")]
+    public string Password { get; set; } = "";
+
+    [DataType(DataType.Password), Compare(nameof(Password), ErrorMessage = "Passwords do not match."), Display(Name = "Confirm password")]
+    public string ConfirmPassword { get; set; } = "";
+}
+
+public class ProfileViewModel
+{
+    public string? Email { get; set; }
+
+    [Required, StringLength(120), Display(Name = "Full name")]
+    public string FullName { get; set; } = "";
+
+    [ContactNumber, StringLength(30)]
+    public string? Phone { get; set; }
+
+    [StringLength(500), ShippingAddress]
+    public string? Address { get; set; }
+
+    public string? CurrentAvatar { get; set; }
+    public IFormFile? AvatarFile { get; set; }
+    public bool RemoveAvatar { get; set; }
+}
+
+public class BecomeVendorViewModel
+{
+    [Required, StringLength(100), Display(Name = "Brand / shop name")]
+    public string BrandName { get; set; } = "";
+
+    [StringLength(2000)]
+    public string? Description { get; set; }
+
+    [EmailAddress, StringLength(180), Display(Name = "Contact email (optional)")]
+    public string? ContactEmail { get; set; }
+}
+
+public class AdminUserRowViewModel
+{
+    public int Id { get; set; }
+    public string FullName { get; set; } = "";
+    public string Email { get; set; } = "";
+    public bool IsActive { get; set; }
+    public bool IsAdmin { get; set; }
+    public string? BrandName { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class AdminUserListViewModel
+{
+    public List<AdminUserRowViewModel> Users { get; set; } = new();
+    public string? Search { get; set; }
+    public int Page { get; set; }
+    public int TotalPages { get; set; }
+    public int TotalUsers { get; set; }
+}

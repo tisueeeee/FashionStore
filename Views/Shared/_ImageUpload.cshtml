@@ -1,0 +1,23 @@
+@model ImageUploadField
+@* Shared upload control: shows the saved picture, previews a newly chosen file straight away,
+   and lets the user click the picture to open it full size. Behaviour lives in wwwroot/js/site.js. *@
+@{
+  var has = !string.IsNullOrEmpty(Model.CurrentPath);
+}
+<div class="form-group">
+  <label for="@Model.Id">@Model.Label</label>
+  <div class="img-upload">
+    <a id="@(Model.Id)-link" href="@Model.CurrentPath" target="_blank" rel="noopener" title="Click to view full size"
+       class="img-preview @(Model.Round ? "round" : "")" hidden="@(!has)">
+      <img id="@(Model.Id)-img" src="@Model.CurrentPath" alt="Preview" />
+    </a>
+    <input type="file" id="@Model.Id" name="@Model.Name" accept="image/jpeg,image/png,image/webp"
+           data-preview="@Model.Id" data-original="@Model.CurrentPath" />
+    <span class="hint">JPG, PNG or WEBP, up to 15 MB. Click the picture to view it full size.</span>
+    <span class="field-error" id="@(Model.Id)-msg"></span>
+    @if (has && !string.IsNullOrEmpty(Model.RemoveName))
+    {
+      <label class="check"><input type="checkbox" name="@Model.RemoveName" value="true" data-remove-for="@Model.Id" /> @Model.RemoveLabel</label>
+    }
+  </div>
+</div>
