@@ -1,0 +1,81 @@
+@model AdminDashboardViewModel
+@inject ILocalTime Time
+@{
+  Layout = "_AdminLayout";
+  ViewData["Title"] = "Admin dashboard";
+  var max = Math.Max(1, Model.Days.Max(d => d.Orders));
+}
+<h1>Dashboard</h1>
+
+<h2>People &amp; shops</h2>
+<div class="stats">
+  <div class="stat"><div class="num">@Model.TotalUsers</div><div class="lbl">Registered users</div></div>
+  <div class="stat"><div class="num">@Model.NewUsers7Days</div><div class="lbl">New in last 7 days</div></div>
+  <div class="stat"><div class="num">@Model.VendorCount</div><div class="lbl">Shops (vendors)</div></div>
+  <div class="stat @(Model.SuspendedVendors > 0 ? "warn" : "")"><div class="num">@Model.SuspendedVendors</div><div class="lbl">Suspended shops</div></div>
+  <div class="stat"><div class="num">@Model.AdminCount</div><div class="lbl">Admins</div></div>
+  <div class="stat @(Model.DisabledUsers > 0 ? "warn" : "")"><div class="num">@Model.DisabledUsers</div><div class="lbl">Disabled accounts</div></div>
+</div>
+
+<h2>Sales</h2>
+<div class="stats">
+  <div class="stat"><div class="num">@Model.PaidOrders</div><div class="lbl">Paid orders</div></div>
+  <div class="stat"><div class="num">@Money.Format(Model.GrossSales)</div><div class="lbl">Total paid by customers</div></div>
+  <div class="stat @(Model.ToShip > 0 ? "warn" : "")"><div class="num">@Model.ToShip</div><div class="lbl">Shop orders waiting to ship</div></div>
+  <div class="stat"><div class="num">@Model.UnpaidOrders</div><div class="lbl">Awaiting payment</div></div>
+  <div class="stat"><div class="num">@Money.Format(Model.PlatformDiscountSpent)</div><div class="lbl">Site-wide discounts paid by platform</div></div>
+  <div class="stat"><div class="num">@Model.ActivePlatformPromotions</div><div class="lbl">Active site-wide promotions</div></div>
+  <div class="stat"><div class="num">@Model.ProductCount</div><div class="lbl">Products (@Model.HiddenProducts hidden)</div></div>
+</div>
+
+<h2>Paid orders, last 14 days</h2>
+<div class="card plain mb-2">
+  <div class="bar-chart">
+    @foreach (var d in Model.Days)
+    {
+      var pct = d.Orders == 0 ? 0 : Math.Max(4, (int)Math.Round(100.0 * d.Orders / max));
+      <div class="bar-col" title="@d.Label: @d.Orders order(s), @Money.Format(d.Amount)">
+        <div class="bar-val">@(d.Orders == 0 ? "" : d.Orders.ToString())</div>
+        <div class="bar-track"><div class="bar" style="height:@(pct)%"></div></div>
+        <div class="bar-label">@d.Label</div>
+      </div>
+    }
+  </div>
+</div>
+
+<div class="page-head"><h2 style="margin:0">Recent orders</h2><a class="btn btn-outline btn-sm" asp-controller="AdminOrders" asp-action="Index">All orders</a></div>
+@if (Model.RecentOrders.Count == 0)
+{
+  <p class="muted">No orders yet.</p>
+}
+else
+{
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th></tr></thead>
+    <tbody>
+    @foreach (var o in Model.RecentOrders)
+    {
+      <tr>
+        <td><a asp-controller="AdminOrders" asp-action="Details" asp-route-id="@o.Id"><strong>@o.OrderNumber</strong></a></td>
+        <td>@o.BuyerName <div class="hint">@o.BuyerEmail</div></td>
+        <td>@Time.ToLocal(o.CreatedAt).ToString("dd MMM HH:mm")</td>
+        <td>@Money.Format(o.GrandTotal)</td>
+        <td>
+          @switch (o.Status)
+          {
+            case OrderStatus.Paid: <span class="badge badge-success">Paid</span> break;
+            case OrderStatus.PendingPayment: <span class="badge badge-warning">Awaiting payment</span> break;
+            case OrderStatus.Refunded: <span class="badge badge-info">Refunded</span> break;
+            default: <span class="badge badge-secondary">Cancelled</span> break;
+          }
+        </td>
+      </tr>
+    }
+    </tbody>
+  </table>
+  </div>
+}
+
+<div class="page-head mt-3"><h2 style="margin:0">Recent activity</h2><a class="btn btn-outline btn-sm" asp-controller="AdminActivity" asp-action="Index">Full activity log</a></div>
+<partial name="_ActivityTable" model="Model.RecentActivity" />

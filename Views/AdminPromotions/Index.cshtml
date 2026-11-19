@@ -1,0 +1,55 @@
+@model List<AdminPromotionRowViewModel>
+@inject ILocalTime Time
+@inject Microsoft.Extensions.Options.IOptions<FashionStore.Options.AppOptions> App
+@{
+  Layout = "_AdminLayout";
+  ViewData["Title"] = "Site-wide promotions";
+  var cur = App.Value.CurrencySymbol;
+}
+<div class="page-head">
+  <h1>Site-wide promotions</h1>
+  <a class="btn btn-primary btn-sm" asp-action="Create">+ New promotion</a>
+</div>
+<div class="alert alert-info">
+  A site-wide code works for every customer on any shop's items. The discount is paid by <strong>LuxeThread</strong>
+  (the "Cost to platform" column) - shops are never charged and still receive their full price.
+  Customers can use one site-wide code per order, together with one code per shop.
+</div>
+
+@if (Model.Count == 0)
+{
+  <p class="muted">No site-wide promotions yet.</p>
+}
+else
+{
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Promo code</th><th>What the customer gets</th><th>Coupons</th><th>Valid</th><th>Status</th><th>Cost to platform</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach (var r in Model)
+    {
+      var p = r.Promotion;
+      <tr>
+        <td><strong class="text-gold">@p.Code</strong>@if (!string.IsNullOrEmpty(p.Description)) { <div class="hint">@p.Description</div> }</td>
+        <td><strong>@PromotionFormat.Discount(p, cur)</strong><div class="hint">@PromotionFormat.MinimumSpend(p, cur)</div></td>
+        <td>@PromotionFormat.Coupons(p)<div class="hint">@p.UsedCount used</div></td>
+        <td>@Time.ToLocal(p.StartsAt).ToString("dd MMM yyyy") &ndash; @Time.ToLocal(p.EndsAt).ToString("dd MMM yyyy")</td>
+        <td><span class="badge pr-@(r.Status.Replace(" ", "").ToLower())">@r.Status</span></td>
+        <td>@Money.Format(r.PlatformCost)</td>
+        <td>
+          <div class="actions">
+            <a class="btn btn-outline btn-sm" asp-action="Edit" asp-route-id="@p.Id">Edit</a>
+            <form asp-action="Toggle" asp-route-id="@p.Id" method="post" class="inline">
+              <button type="submit" class="btn btn-outline btn-sm">@(p.IsActive ? "Turn off" : "Turn on")</button>
+            </form>
+            <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="inline" onsubmit="return confirm('Delete this promotion?');">
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    }
+    </tbody>
+  </table>
+  </div>
+}

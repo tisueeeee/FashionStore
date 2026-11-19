@@ -1,7 +1,9 @@
 @model PromotionFormViewModel
 @inject Microsoft.Extensions.Options.IOptions<FashionStore.Options.AppOptions> App
 @{
-  Layout = "_VendorLayout";
+  // The same form serves vendors (their own shop) and admins (site-wide, paid by the platform).
+  var platform = ViewData["IsPlatform"] is true;
+  Layout = platform ? "_AdminLayout" : "_VendorLayout";
   var isEdit = Model.Id.HasValue;
   var cur = App.Value.CurrencySymbol;
   var isPercent = Model.DiscountType == DiscountType.Percentage;
@@ -11,9 +13,16 @@
   <h1>@ViewData["Title"]</h1>
   <a class="btn btn-outline btn-sm" asp-action="Index">&larr; Back to list</a>
 </div>
+@if (platform)
+{
+  <div class="alert alert-info">
+    A site-wide code works for <strong>every customer</strong> on any shop's items. The discount is paid by <strong>LuxeThread</strong>:
+    shops are not charged and still receive their full price.
+  </div>
+}
 
 <div class="card form-wide">
-  <form method="post" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" id="promoForm" data-currency="@cur">
+  <form method="post" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" id="promoForm" data-currency="@cur" data-platform="@(platform ? "true" : "false")">
     <div asp-validation-summary="ModelOnly" class="text-error"></div>
     <input type="hidden" asp-for="Id" />
 
@@ -113,7 +122,7 @@
               <span class="affix">@cur</span>
               <input asp-for="MinOrderAmount" type="number" step="0.01" min="0" placeholder="no minimum" />
             </div>
-            <span class="hint">The customer must buy at least this much of your products for the code to work. Leave empty for no minimum.</span>
+            <span class="hint">@(platform ? "The customer's whole cart (all shops together) must reach this amount for the code to work. Leave empty for no minimum." : "The customer must buy at least this much of your products for the code to work. Leave empty for no minimum.")</span>
             <span asp-validation-for="MinOrderAmount" class="field-error"></span>
           </div>
           <div class="form-group">
@@ -200,7 +209,7 @@
         var c = parseFloat(cap.value);
         var capped = pct && c > 0 && off > c;
         if (capped) off = c;
-        example.textContent = 'Example: a customer buys ' + money(sample) + ' of your products. This code takes off ' +
+        example.textContent = 'Example: a customer buys ' + money(sample) + (form.dataset.platform === 'true' ? ' in their cart. This code takes off ' : ' of your products. This code takes off ') +
           money(off) + (capped ? ' (stopped by the maximum discount)' : '') + ', so they pay ' + money(sample - off) + ' for the items.';
       }
 

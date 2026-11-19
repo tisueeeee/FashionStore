@@ -1,0 +1,67 @@
+@model Order
+@inject ILocalTime Time
+@{
+  Layout = "_AdminLayout";
+  ViewData["Title"] = "Order " + Model.OrderNumber;
+  var pay = Model.Payments.OrderByDescending(x => x.Id).FirstOrDefault();
+}
+<div class="page-head">
+  <h1>Order <span class="order-no">@Model.OrderNumber</span>
+    @switch (Model.Status)
+    {
+      case OrderStatus.Paid: <span class="badge badge-success">Paid</span> break;
+      case OrderStatus.PendingPayment: <span class="badge badge-warning">Awaiting payment</span> break;
+      case OrderStatus.Refunded: <span class="badge badge-info">Refunded</span> break;
+      default: <span class="badge badge-secondary">Cancelled</span> break;
+    }
+  </h1>
+  <a class="btn btn-outline btn-sm" asp-action="Index">&larr; All orders</a>
+</div>
+
+<div class="row2 mb-2">
+  <div class="card plain">
+    <h3 class="checkout-section-title">Customer &amp; delivery</h3>
+    <p><strong>@Model.Buyer.FullName</strong> <span class="hint">@Model.Buyer.Email</span></p>
+    <p>@Model.ShippingName<br />@Model.ShippingPhone<br />@Model.ShippingAddress</p>
+    @if (!string.IsNullOrEmpty(Model.Note)) { <p class="hint">Note: @Model.Note</p> }
+    <p class="hint">Ordered @Time.ToLocal(Model.CreatedAt).ToString("dd MMM yyyy HH:mm")</p>
+  </div>
+  <div class="card plain">
+    <h3 class="checkout-section-title">Money</h3>
+    <div class="summary-row"><span>Items</span><span>@Money.Format(Model.Subtotal)</span></div>
+    <div class="summary-row"><span>Shipping</span><span>@Money.Format(Model.ShippingTotal)</span></div>
+    <div class="summary-row"><span>Discounts (all)</span><span>−@Money.Format(Model.DiscountTotal)</span></div>
+    <div class="summary-row"><span>&nbsp;&nbsp;paid by shops</span><span>@Money.Format(Model.DiscountTotal - Model.PlatformDiscount)</span></div>
+    <div class="summary-row"><span>&nbsp;&nbsp;paid by platform@(Model.PlatformPromotion != null ? " (" + Model.PlatformPromotion.Code + ")" : "")</span><span>@Money.Format(Model.PlatformDiscount)</span></div>
+    <div class="summary-row total"><span>Customer paid</span><span>@Money.Format(Model.GrandTotal)</span></div>
+    @if (pay != null)
+    {
+      <p class="hint mt-1">
+        Payment: @pay.Provider · @pay.Status@(pay.CardLast4 != null ? " · card ending " + pay.CardLast4 : "")
+        @if (!string.IsNullOrEmpty(pay.StripePaymentIntentId))
+        {
+          <br /><span>Stripe payment: @pay.StripePaymentIntentId</span>
+        }
+      </p>
+    }
+  </div>
+</div>
+
+@foreach (var vo in Model.VendorOrders)
+{
+  <div class="card plain mb-2">
+    <h3 class="checkout-section-title">@vo.Vendor.BrandName
+      <span class="badge st-@(vo.Status.ToString().ToLower())">@vo.Status</span>
+    </h3>
+    @if (!string.IsNullOrEmpty(vo.TrackingNumber)) { <p>Tracking number: <strong class="text-gold">@vo.TrackingNumber</strong></p> }
+    @foreach (var i in vo.Items)
+    {
+      <div class="order-item-row"><span>@i.ProductName <span class="hint">(@i.Size, @i.Color) × @i.Quantity</span></span><span class="order-item-price">@Money.Format(i.UnitPrice * i.Quantity)</span></div>
+    }
+    <div class="order-item-row"><span>Shipping</span><span>@Money.Format(vo.ShippingFee)</span></div>
+    @if (vo.VendorDiscount > 0) { <div class="order-item-row"><span>Shop promotion@(vo.VendorPromotion != null ? " (" + vo.VendorPromotion.Code + ")" : "") - paid by the shop</span><span>−@Money.Format(vo.VendorDiscount)</span></div> }
+    @if (vo.PlatformDiscountShare > 0) { <div class="order-item-row"><span>Site-wide promotion share - paid by the platform</span><span>−@Money.Format(vo.PlatformDiscountShare)</span></div> }
+    <div class="order-item-row"><strong>Customer pays</strong><strong>@Money.Format(vo.Total)</strong></div>
+    <div class="order-item-row"><strong>Shop receives</strong><strong class="text-gold">@Money.Format(vo.VendorPayout)</strong></div>
+  </div>
+}
