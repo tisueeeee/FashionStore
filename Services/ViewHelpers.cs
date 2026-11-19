@@ -19,3 +19,14 @@ public static class Stars
         return new string('★', filled) + new string('☆', 5 - filled);
     }
 }
+
+public static class TextFormat
+{
+    /// <summary>"VendorCreated" -> "Vendor created" (for the activity feed).</summary>
+    public static string Humanize(string pascal)
+    {
+        if (string.IsNullOrEmpty(pascal)) return "";
+        var spaced = System.Text.RegularExpressions.Regex.Replace(pascal, "(?<!^)([A-Z])", " $1");
+        return char.ToUpperInvariant(spaced[0]) + spaced[1..].ToLowerInvariant();
+    }
+}

@@ -114,11 +114,6 @@
       @if (Model.PaymentsConfigured)
       {
         <button type="submit" class="btn btn-primary btn-block mt-2">Pay @Money.Format(p.GrandTotal) →</button>
-        <p class="text-center text-muted mt-2 cart-secure-note">🔒 You enter your card on Stripe's secure page.</p>
-        @if (Env.IsDevelopment())
-        {
-          <p class="hint text-center">Test mode: card 4242 4242 4242 4242, any future date, any CVC.</p>
-        }
       }
       else
       {

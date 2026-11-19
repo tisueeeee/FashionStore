@@ -1,0 +1,59 @@
+@model PagedViewModel<AdminOrderRowViewModel>
+@inject ILocalTime Time
+@{ Layout = "_AdminLayout"; ViewData["Title"] = "Orders"; }
+<h1>Orders <span class="hint">(@Model.Total)</span></h1>
+
+<div class="tabs">
+  <a asp-action="Index" asp-route-q="@Model.Search" class="@(Model.Filter == null ? "on" : "")">All</a>
+  <a asp-action="Index" asp-route-status="Paid" asp-route-q="@Model.Search" class="@(Model.Filter == "Paid" ? "on" : "")">Paid</a>
+  <a asp-action="Index" asp-route-status="PendingPayment" asp-route-q="@Model.Search" class="@(Model.Filter == "PendingPayment" ? "on" : "")">Awaiting payment</a>
+  <a asp-action="Index" asp-route-status="Refunded" asp-route-q="@Model.Search" class="@(Model.Filter == "Refunded" ? "on" : "")">Refunded</a>
+  <a asp-action="Index" asp-route-status="Cancelled" asp-route-q="@Model.Search" class="@(Model.Filter == "Cancelled" ? "on" : "")">Cancelled</a>
+</div>
+<form method="get" asp-action="Index" class="toolbar">
+  @if (Model.Filter != null) { <input type="hidden" name="status" value="@Model.Filter" /> }
+  <input type="search" name="q" value="@Model.Search" placeholder="Search order number, customer name or email" />
+  <button type="submit" class="btn btn-outline btn-sm">Search</button>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+  <p class="muted">No orders found.</p>
+}
+else
+{
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Shops</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var o in Model.Items)
+    {
+      <tr>
+        <td><strong>@o.OrderNumber</strong></td>
+        <td>@o.BuyerName <div class="hint">@o.BuyerEmail</div></td>
+        <td>@Time.ToLocal(o.CreatedAt).ToString("dd MMM yyyy HH:mm")</td>
+        <td>@o.ShopCount</td>
+        <td>@o.ItemCount</td>
+        <td>@Money.Format(o.GrandTotal)@if (o.PlatformDiscount > 0) { <div class="hint">incl. @Money.Format(o.PlatformDiscount) site-wide discount</div> }</td>
+        <td>
+          @switch (o.Status)
+          {
+            case OrderStatus.Paid: <span class="badge badge-success">Paid</span> break;
+            case OrderStatus.PendingPayment: <span class="badge badge-warning">Awaiting payment</span> break;
+            case OrderStatus.Refunded: <span class="badge badge-info">Refunded</span> break;
+            default: <span class="badge badge-secondary">Cancelled</span> break;
+          }
+        </td>
+        <td><a class="btn btn-outline btn-sm" asp-action="Details" asp-route-id="@o.Id">Open</a></td>
+      </tr>
+    }
+    </tbody>
+  </table>
+  </div>
+}
+
+<div class="pager">
+  @if (Model.Page > 1) { <a asp-action="Index" asp-route-status="@Model.Filter" asp-route-q="@Model.Search" asp-route-page="@(Model.Page - 1)">&laquo; Previous</a> }
+  <span>Page @Model.Page of @Model.TotalPages</span>
+  @if (Model.Page < Model.TotalPages) { <a asp-action="Index" asp-route-status="@Model.Filter" asp-route-q="@Model.Search" asp-route-page="@(Model.Page + 1)">Next &raquo;</a> }
+</div>

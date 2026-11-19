@@ -44,7 +44,7 @@
             }
             @if (User.IsInRole(Roles.Admin))
             {
-              <a asp-controller="AdminUsers" asp-action="Index">Admin Panel</a>
+              <a asp-controller="AdminDashboard" asp-action="Index">Admin Panel</a>
             }
             <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="link">Logout</button></form>
           </div>

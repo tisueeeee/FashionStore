@@ -5,8 +5,13 @@
 <div class="admin-layout">
   <aside class="admin-sidebar">
     <div class="sidebar-title">Admin</div>
+    <a asp-controller="AdminDashboard" asp-action="Index" class="@(c == "AdminDashboard" ? "active" : "")">Dashboard</a>
     <a asp-controller="AdminUsers" asp-action="Index" class="@(c == "AdminUsers" ? "active" : "")">Users</a>
+    <a asp-controller="AdminVendors" asp-action="Index" class="@(c == "AdminVendors" ? "active" : "")">Vendors</a>
+    <a asp-controller="AdminOrders" asp-action="Index" class="@(c == "AdminOrders" ? "active" : "")">Orders</a>
+    <a asp-controller="AdminPromotions" asp-action="Index" class="@(c == "AdminPromotions" ? "active" : "")">Promotions</a>
     <a asp-controller="AdminCategories" asp-action="Index" class="@(c == "AdminCategories" ? "active" : "")">Categories</a>
+    <a asp-controller="AdminActivity" asp-action="Index" class="@(c == "AdminActivity" ? "active" : "")">Activity log</a>
   </aside>
   <div class="admin-content">@RenderBody()</div>
 </div>

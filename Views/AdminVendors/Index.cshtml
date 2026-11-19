@@ -1,0 +1,50 @@
+@model PagedViewModel<AdminVendorRowViewModel>
+@inject ILocalTime Time
+@{ Layout = "_AdminLayout"; ViewData["Title"] = "Vendors"; }
+<h1>Vendors <span class="hint">(@Model.Total)</span></h1>
+<p class="hint mb-2">A suspended shop disappears from the storefront and its owner cannot use the vendor tools. Its past orders stay as they are.</p>
+
+<form method="get" asp-action="Index" class="toolbar">
+  <input type="search" name="q" value="@Model.Search" placeholder="Search shop, owner name or email" />
+  <button type="submit" class="btn btn-outline btn-sm">Search</button>
+</form>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Shop</th><th>Owner</th><th>Products</th><th>Paid orders</th><th>Shop revenue</th><th>Status</th><th>Joined</th><th></th></tr></thead>
+  <tbody>
+  @foreach (var v in Model.Items)
+  {
+    <tr>
+      <td><strong>@v.BrandName</strong></td>
+      <td>@v.OwnerName <div class="hint">@v.OwnerEmail</div></td>
+      <td>@v.ProductCount</td>
+      <td>@v.PaidOrders</td>
+      <td>@Money.Format(v.Revenue)</td>
+      <td>@if (v.Status == VendorStatus.Active) { <span class="badge badge-success">Active</span> } else { <span class="badge badge-danger">Suspended</span> }</td>
+      <td>@Time.ToLocal(v.CreatedAt).ToString("dd MMM yyyy")</td>
+      <td>
+        @if (v.Status == VendorStatus.Active)
+        {
+          <form asp-action="Suspend" asp-route-id="@v.Id" method="post" class="inline" onsubmit="return confirm('Suspend this shop? Its products will be hidden.');">
+            <button type="submit" class="btn btn-danger btn-sm">Suspend</button>
+          </form>
+        }
+        else
+        {
+          <form asp-action="Activate" asp-route-id="@v.Id" method="post" class="inline">
+            <button type="submit" class="btn btn-outline btn-sm">Activate</button>
+          </form>
+        }
+      </td>
+    </tr>
+  }
+  </tbody>
+</table>
+</div>
+
+<div class="pager">
+  @if (Model.Page > 1) { <a asp-action="Index" asp-route-q="@Model.Search" asp-route-page="@(Model.Page - 1)">&laquo; Previous</a> }
+  <span>Page @Model.Page of @Model.TotalPages</span>
+  @if (Model.Page < Model.TotalPages) { <a asp-action="Index" asp-route-q="@Model.Search" asp-route-page="@(Model.Page + 1)">Next &raquo;</a> }
+</div>
