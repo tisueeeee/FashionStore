@@ -53,6 +53,7 @@ Open the Developer PowerShell in Visual Studio
 ```bash
 .\stripe listen --forward-to http://localhost:5080/stripe/webhook --events checkout.session.completed
 ```
+(Note: If your local port is not 5000, please change it accordingly).
 
 3. Configure the Webhook Secret:
 After running the listen command, the terminal will output a webhook signing secret starting with whsec_.... Keep the terminal running, open a new terminal tab, and run:
@@ -64,3 +65,10 @@ Without the webhook the payment is still confirmed when the buyer returns from S
 but the webhook is what makes it reliable in real life.
 
 Test card: 4242 4242 4242 4242, any future expiry, any CVC.
+
+## Import the old PHP data (step 7)
+1. Start the app once (`dotnet run`) so the database and roles exist, then stop it.
+2. Open `LegacyImport/legacy_import.sql` in Visual Studio (File > Open), connect it to the `FashionStore`
+   database in (localdb)\MSSQLLocalDB and run it. Running it twice is harmless.
+3. `LegacyImport/legacy_vendor_accounts.csv` holds the temporary password of each imported shop owner.
+   Each owner can change it under Profile > Change my password. Delete the csv afterwards.

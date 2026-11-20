@@ -44,6 +44,7 @@
       <option value="L"></option><option value="XL"></option><option value="XXL"></option><option value="Free"></option>
     </datalist>
 
+    <div style="overflow-x:auto">
     <table class="sku-table">
       <thead><tr><th>Size</th><th>Colour</th><th>Price</th><th>Stock</th><th>SKU code</th><th>Active</th><th></th></tr></thead>
       <tbody id="skuBody">
@@ -53,9 +54,9 @@
           <td>
             <input type="hidden" asp-for="Skus[i].Id" />
             <input type="hidden" asp-for="Skus[i].RowVersion" />
-            <input asp-for="Skus[i].Size" list="sizes" />
+            <input asp-for="Skus[i].Size" list="sizes" placeholder="M" />
           </td>
-          <td><input asp-for="Skus[i].Color" /></td>
+          <td><input asp-for="Skus[i].Color" placeholder="Black" /></td>
           <td><input asp-for="Skus[i].Price" type="number" step="0.01" min="0.01" class="num-input" /></td>
           <td><input asp-for="Skus[i].StockQuantity" type="number" min="0" class="num-input" /></td>
           <td><input asp-for="Skus[i].SkuCode" placeholder="auto" /></td>
@@ -65,6 +66,7 @@
       }
       </tbody>
     </table>
+    </div>
     <p><button type="button" class="btn btn-outline btn-sm" id="addSku">+ Add variant</button></p>
 
     <button type="submit" class="btn btn-primary">@(isEdit ? "Save changes" : "Create product")</button>
@@ -74,8 +76,8 @@
 
 <template id="skuTemplate">
   <tr class="sku-row">
-    <td><input name="Skus[__i__].Size" list="sizes" /></td>
-    <td><input name="Skus[__i__].Color" /></td>
+    <td><input name="Skus[__i__].Size" list="sizes" placeholder="M" /></td>
+    <td><input name="Skus[__i__].Color" placeholder="Black" /></td>
     <td><input name="Skus[__i__].Price" type="number" step="0.01" min="0.01" class="num-input" /></td>
     <td><input name="Skus[__i__].StockQuantity" type="number" min="0" value="0" class="num-input" /></td>
     <td><input name="Skus[__i__].SkuCode" placeholder="auto" /></td>

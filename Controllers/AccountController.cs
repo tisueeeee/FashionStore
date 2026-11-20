@@ -238,6 +238,30 @@ public class AccountController : Controller
         return RedirectToAction(nameof(Profile));
     }
 
+    // ───── Change password ─────
+    [HttpGet, Authorize]
+    public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
+
+    [HttpPost, Authorize]
+    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return Challenge();
+
+        var result = await _users.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+        if (!result.Succeeded)
+        {
+            foreach (var e in result.Errors) ModelState.AddModelError("", e.Description);
+            return View(model);
+        }
+
+        await _signIn.RefreshSignInAsync(user); // keeps this browser logged in, other sessions are signed out
+        await _log.LogAsync(user.Id, "PasswordChanged", nameof(ApplicationUser), user.Id);
+        TempData["Success"] = "Your password was changed.";
+        return RedirectToAction(nameof(Profile));
+    }
+
     // ───── Become a vendor (existing buyer opens a shop) ─────
     [HttpGet, Authorize]
     public IActionResult BecomeVendor()
