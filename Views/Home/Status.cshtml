@@ -1,0 +1,15 @@
+@{
+  var code = ViewData["Code"] as int? ?? 404;
+  ViewData["Title"] = code == 404 ? "Page not found" : "Oops";
+}
+<div class="card narrow text-center">
+  <div class="page-icon">@(code == 404 ? "🔍" : "⚠️")</div>
+  <h1>@(code == 404 ? "Page not found" : $"Error {code}")</h1>
+  <p class="text-muted">
+    @(code == 404 ? "We could not find that page. It may have been moved or removed."
+      : code == 403 ? "You do not have permission to see that page."
+      : "Something did not work. Please try again.")
+  </p>
+  <a asp-action="Index" class="btn btn-primary mt-2">Back to home</a>
+  <a asp-controller="Shop" asp-action="Index" class="btn btn-outline mt-2">Browse the shop</a>
+</div>

@@ -162,3 +162,12 @@ body { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
 .bar-track { height:120px; width:100%; display:flex; align-items:flex-end; justify-content:center; }
 .bar { width:100%; max-width:34px; background:linear-gradient(var(--gold), var(--gold-dark)); border-radius:4px 4px 0 0; }
 .bar-label { font-size:.66rem; color:var(--text-muted); margin-top:.3rem; }
+
+/* ───── variant table: give every column room to show its text ───── */
+.sku-table { min-width:760px; table-layout:auto; }
+.sku-table td:nth-child(1) { min-width:130px; }
+.sku-table td:nth-child(2) { min-width:140px; }
+.sku-table td:nth-child(5) { min-width:150px; }
+.sku-table td:nth-child(3), .sku-table td:nth-child(4) { min-width:110px; }
+.sku-table input:not([type=checkbox]) { min-width:0; }
+.sku-table input[list] { padding-right:.4rem; }
