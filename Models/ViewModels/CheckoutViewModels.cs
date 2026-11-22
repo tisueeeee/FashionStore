@@ -20,8 +20,19 @@ public class CheckoutForm
     public string? Note { get; set; }
 }
 
+/// <summary>An address the buyer can pick again at checkout.</summary>
+public class SavedAddress
+{
+    public string Name { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Address { get; set; } = "";
+    /// <summary>Where it came from, e.g. "last used 12 Nov" or "your profile".</summary>
+    public string Source { get; set; } = "";
+}
+
 public class CheckoutViewModel
 {
+    public List<SavedAddress> SavedAddresses { get; set; } = new();
     public CartViewModel Cart { get; set; } = new();
     public PricingResult Pricing { get; set; } = new();
     public CheckoutForm Form { get; set; } = new();

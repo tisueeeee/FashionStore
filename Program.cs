@@ -9,20 +9,15 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-var dataDir = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
-Directory.CreateDirectory(dataDir);
-AppDomain.CurrentDomain.SetData("DataDirectory", dataDir);
-
-var connStr = builder.Configuration.GetConnectionString("DefaultConnection")!
-    .Replace("|DataDirectory|", dataDir);
 
 builder.Services.AddDbContext<AppDbContext>(o =>
-    o.UseSqlServer(connStr)); ;
+    o.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.Configure<ShippingOptions>(builder.Configuration.GetSection(ShippingOptions.SectionName));
 builder.Services.Configure<StripeOptions>(builder.Configuration.GetSection(StripeOptions.SectionName));
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.SectionName));
+builder.Services.Configure<RefundOptions>(builder.Configuration.GetSection(RefundOptions.SectionName));
 
 builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(o =>
     {
@@ -60,6 +55,8 @@ builder.Services.AddScoped<IActivityLogger, ActivityLogger>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<ICheckoutService, CheckoutService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IOrderNotifier, OrderNotifier>();
+builder.Services.AddScoped<IRefundWorkflow, RefundWorkflow>();
 
 // Session keeps the promo codes and address a buyer typed during checkout.
 builder.Services.AddDistributedMemoryCache();

@@ -1,0 +1,34 @@
+@model RefundRequest
+@{ Layout = "_VendorLayout"; ViewData["Title"] = "Refund request"; }
+<div class="page-head">
+  <h1>Refund request</h1>
+  <a asp-action="Index" class="btn btn-outline btn-sm">&larr; All requests</a>
+</div>
+
+<partial name="_RefundSummary" model="Model" />
+
+@if (Model.Status == RefundRequestStatus.PendingVendor)
+{
+  <div class="card plain mb-2">
+    <h3 class="checkout-section-title">Your answer</h3>
+
+    <form asp-action="Accept" asp-route-id="@Model.Id" method="post"
+          onsubmit="return confirm('Refund @Money.Format(Model.Amount) to the customer now? This cannot be undone.');">
+      <label class="check"><input type="checkbox" name="restock" value="true" /> The items come back to me: add them back to my stock</label>
+      <button type="submit" class="btn btn-primary mt-1">Accept and refund @Money.Format(Model.Amount)</button>
+    </form>
+
+    <hr style="border-color:var(--border);margin:1.5rem 0" />
+
+    <form asp-action="Reject" asp-route-id="@Model.Id" method="post"
+          onsubmit="return confirm('Reject this request? An admin will review the case and decide.');">
+      <div class="form-group">
+        <label for="reason">Or reject it - tell the customer why</label>
+        <textarea id="reason" name="reason" class="form-control" rows="4" minlength="10" maxlength="1000" required
+                  placeholder="e.g. The photos show normal wear after 2 weeks of use, not a defect."></textarea>
+        <span class="hint">An admin will read your reason and the customer's photos, then make the final decision.</span>
+      </div>
+      <button type="submit" class="btn btn-danger">Reject and send to admin</button>
+    </form>
+  </div>
+}

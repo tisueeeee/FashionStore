@@ -12,6 +12,10 @@
 </div>
 
 <div class="receipt">
+  @if (Model.Status == OrderStatus.Refunded)
+  {
+    <div style="border:2px solid #b3261e;color:#b3261e;padding:.6rem 1rem;margin-bottom:1rem;font-weight:600">THIS ORDER WAS FULLY REFUNDED</div>
+  }
   <div class="receipt-head">
     <div>
       <div class="receipt-brand">LUXETHREAD</div>
@@ -46,6 +50,7 @@
       <div class="receipt-line"><span>Shipping</span><span>@Money.Format(vo.ShippingFee)</span></div>
       @if (vo.VendorDiscount > 0) { <div class="receipt-line"><span>Shop promotion</span><span>−@Money.Format(vo.VendorDiscount)</span></div> }
       @if (vo.PlatformDiscountShare > 0) { <div class="receipt-line"><span>Site-wide promotion (share)</span><span>−@Money.Format(vo.PlatformDiscountShare)</span></div> }
+      @if (vo.Status == FulfillmentStatus.Refunded) { <div class="receipt-line" style="color:#b3261e"><strong>This shop order was refunded</strong><span>−@Money.Format(vo.Total)</span></div> }
     </div>
   }
 

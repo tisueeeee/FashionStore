@@ -57,7 +57,8 @@ public class OrdersController : Controller
     {
         var order = await LoadAsync(id);
         if (order == null) return NotFound();
-        if (order.Status != OrderStatus.Paid)
+        var wasPaid = order.Status == OrderStatus.Paid || (order.Status == OrderStatus.Refunded && order.PaidAt.HasValue);
+        if (!wasPaid)
         {
             TempData["Error"] = "A receipt is only available for paid orders.";
             return RedirectToAction(nameof(Details), new { id });
@@ -102,7 +103,13 @@ public class OrdersController : Controller
     [HttpPost("{id:int}/cancel")]
     public async Task<IActionResult> CancelOrder(int id)
     {
-        if (!await _db.Orders.AnyAsync(o => o.Id == id && o.BuyerId == UserId)) return NotFound();
+        var order = await _db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id && o.BuyerId == UserId);
+        if (order == null) return NotFound();
+        if (order.Status != OrderStatus.PendingPayment)
+        {
+            TempData["Error"] = "Only unpaid orders can be cancelled. For a paid order, use \"Request a refund\" once the shop has shipped it.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
         await _payments.CancelPendingAsync(UserId, id);
         TempData["Success"] = "The unpaid order was cancelled.";
         return RedirectToAction(nameof(Details), new { id });
@@ -112,6 +119,7 @@ public class OrdersController : Controller
         _db.Orders.AsNoTracking()
             .Include(o => o.VendorOrders).ThenInclude(v => v.Vendor)
             .Include(o => o.VendorOrders).ThenInclude(v => v.Items)
+            .Include(o => o.VendorOrders).ThenInclude(v => v.RefundRequest)
             .Include(o => o.Payments)
             .FirstOrDefaultAsync(o => o.Id == id && o.BuyerId == UserId);
 }

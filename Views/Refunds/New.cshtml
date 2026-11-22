@@ -1,0 +1,67 @@
+@model RefundNewViewModel
+@{ ViewData["Title"] = "Request a refund"; }
+<div class="breadcrumb">
+  <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
+  <a asp-controller="Orders" asp-action="Index">My Orders</a><span class="sep">/</span>
+  <span class="current">Request a refund</span>
+</div>
+
+<div class="card plain" style="max-width:780px;margin:0 auto">
+  <h2 class="section-title mb-2">Request a refund</h2>
+
+  <div class="alert alert-info">
+    <strong>How it works.</strong> 1) Tell us what is wrong and add photos. 2) The shop answers: if it accepts, your money goes back straight away.
+    3) If the shop rejects, an admin looks at the case and makes the final decision.
+  </div>
+
+  <p>Order <span class="order-no">@Model.OrderNumber</span> &middot; <strong>@Model.BrandName</strong></p>
+  @foreach (var line in Model.ItemLines) { <div class="hint">@line</div> }
+  <p class="mt-1">You will get back: <strong class="text-gold">@Money.Format(Model.Amount)</strong> <span class="hint">(this shop's items and shipping, minus discounts)</span></p>
+
+  <form method="post" asp-action="New" enctype="multipart/form-data" class="mt-2">
+    <input type="hidden" name="VendorOrderId" value="@Model.VendorOrderId" />
+    <div asp-validation-summary="ModelOnly" class="text-error"></div>
+
+    <div class="form-group">
+      <label for="Reason">What is wrong?</label>
+      <textarea id="Reason" name="Reason" class="form-control" rows="5" minlength="20" maxlength="1000" required
+                placeholder="e.g. The jeans arrived with a torn seam and the colour is not the one I ordered.">@Model.Reason</textarea>
+      <span class="hint">At least 20 characters. Be specific - the shop and the admin read this.</span>
+      @Html.ValidationMessage("Reason", new { @class = "field-error" })
+    </div>
+
+    <div class="form-group">
+      <label for="Photos">Photos as evidence (1 to @Model.MaxPhotos)</label>
+      <input type="file" id="Photos" name="Photos" multiple required accept="image/jpeg,image/png,image/webp" />
+      <span class="hint">JPG, PNG or WEBP, up to 15 MB each. Show the problem clearly.</span>
+      <span class="field-error" id="photoMsg"></span>
+      <div class="photo-grid mt-1" id="photoPreview"></div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Send refund request</button>
+    <a asp-controller="Orders" asp-action="Index" class="btn btn-outline">Cancel</a>
+  </form>
+</div>
+
+<script>
+  // Shows the chosen photos straight away and checks count / type / size before sending.
+  (function () {
+    var input = document.getElementById('Photos');
+    var box = document.getElementById('photoPreview');
+    var msg = document.getElementById('photoMsg');
+    var MAX = @Model.MaxPhotos, BIG = 15 * 1024 * 1024, OK = ['image/jpeg', 'image/png', 'image/webp'];
+    input.addEventListener('change', function () {
+      box.innerHTML = ''; msg.textContent = '';
+      var files = Array.prototype.slice.call(input.files);
+      if (files.length > MAX) { input.value = ''; msg.textContent = 'You can add up to ' + MAX + ' photos.'; return; }
+      for (var i = 0; i < files.length; i++) {
+        if (OK.indexOf(files[i].type) < 0) { input.value = ''; box.innerHTML = ''; msg.textContent = '"' + files[i].name + '" is not a JPG, PNG or WEBP image.'; return; }
+        if (files[i].size > BIG) { input.value = ''; box.innerHTML = ''; msg.textContent = '"' + files[i].name + '" is bigger than 15 MB.'; return; }
+        var url = URL.createObjectURL(files[i]);
+        var a = document.createElement('a'); a.href = url; a.target = '_blank';
+        var img = document.createElement('img'); img.src = url; img.alt = 'Photo ' + (i + 1);
+        a.appendChild(img); box.appendChild(a);
+      }
+    });
+  })();
+</script>

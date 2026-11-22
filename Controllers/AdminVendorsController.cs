@@ -48,7 +48,7 @@ public class AdminVendorsController : Controller
                 OwnerEmail = v.User.Email ?? "",
                 ProductCount = v.Products.Count,
                 PaidOrders = v.VendorOrders.Count(o => o.Order.Status == OrderStatus.Paid),
-                Revenue = v.VendorOrders.Where(o => o.Order.Status == OrderStatus.Paid && o.Status != FulfillmentStatus.Cancelled)
+                Revenue = v.VendorOrders.Where(o => o.Order.Status == OrderStatus.Paid && o.Status != FulfillmentStatus.Cancelled && o.Status != FulfillmentStatus.Refunded)
                     .Sum(o => (decimal?)(o.Subtotal + o.ShippingFee - o.VendorDiscount)) ?? 0m,
                 Status = v.Status,
                 CreatedAt = v.CreatedAt

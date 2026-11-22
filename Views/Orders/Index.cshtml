@@ -5,7 +5,10 @@
   <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
   <span class="current">My Orders</span>
 </div>
-<h2 class="section-title mb-3">My Orders</h2>
+<div class="page-head">
+  <h2 class="section-title">My Orders</h2>
+  <a asp-controller="Refunds" asp-action="Index" class="btn btn-outline btn-sm">My refund requests</a>
+</div>
 
 @if (Model.Count == 0)
 {

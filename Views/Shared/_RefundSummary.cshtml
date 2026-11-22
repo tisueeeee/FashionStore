@@ -1,0 +1,64 @@
+@model RefundRequest
+@inject ILocalTime Time
+@{
+  var vo = Model.VendorOrder;
+  var viaShop = Model.Status == RefundRequestStatus.Refunded && Model.DecidedByAdminId == null;
+
+  // the story of the case, oldest first
+  var steps = new List<(string Icon, string Text, DateTime? When)>();
+  steps.Add(("📨", "Request sent by " + Model.Buyer.FullName, Model.CreatedAt));
+  if (Model.VendorResponse != null) steps.Add(("✖", "Shop rejected it: “" + Model.VendorResponse + "”", Model.VendorRespondedAt));
+  else if (viaShop) steps.Add(("✔", "Shop accepted the request", Model.VendorRespondedAt));
+  if (Model.Status == RefundRequestStatus.PendingVendor) steps.Add(("⏳", "Waiting for the shop to answer", null));
+  if (Model.Status == RefundRequestStatus.PendingAdmin) steps.Add(("⏳", "Waiting for an admin to decide", null));
+  if (Model.AdminDecidedAt != null)
+    steps.Add((Model.Status == RefundRequestStatus.Refunded ? "✔" : "✖",
+               (Model.Status == RefundRequestStatus.Refunded ? "Admin approved the refund" : "Admin rejected the request")
+                 + (string.IsNullOrWhiteSpace(Model.AdminNote) ? "" : ": “" + Model.AdminNote + "”"),
+               Model.AdminDecidedAt));
+  if (Model.Status == RefundRequestStatus.Refunded)
+    steps.Add(("💸", Money.Format(Model.Amount) + " refunded" + (Model.RestockItems ? " · items put back in stock" : ""), Model.RefundedAt));
+  if (Model.Status == RefundRequestStatus.Withdrawn) steps.Add(("↩", "Withdrawn by the buyer", Model.UpdatedAt));
+}
+<div class="card plain mb-2">
+  <div class="page-head">
+    <h3 class="checkout-section-title" style="margin:0">Order <span class="order-no">@vo.Order.OrderNumber</span> &middot; @vo.Vendor.BrandName</h3>
+    <span class="badge rf-@(Model.Status.ToString().ToLower())">@TextFormat.RefundLabel(Model.Status)</span>
+  </div>
+  <div class="summary-row"><span>Customer</span><span>@Model.Buyer.FullName</span></div>
+  <div class="summary-row"><span>Refund amount</span><strong class="text-gold">@Money.Format(Model.Amount)</strong></div>
+  <div class="summary-row"><span>Sent</span><span>@Time.ToLocal(Model.CreatedAt).ToString("dd MMM yyyy HH:mm")</span></div>
+
+  <div class="label-sm mt-2">Items in this shop order</div>
+  @foreach (var i in vo.Items)
+  {
+    <div class="order-item-row"><span>@i.ProductName <span class="hint">(@i.Size, @i.Color) × @i.Quantity</span></span><span class="order-item-price">@Money.Format(i.UnitPrice * i.Quantity)</span></div>
+  }
+
+  <div class="label-sm mt-2">What the customer says is wrong</div>
+  <p class="mt-1" style="white-space:pre-line">@Model.Reason</p>
+
+  @if (Model.Photos.Any())
+  {
+  <div class="label-sm mt-2">Photos (click to enlarge)</div>
+  <div class="photo-grid mt-1">
+    @foreach (var ph in Model.Photos)
+    {
+      <a href="@ph.ImagePath" target="_blank" rel="noopener"><img src="@ph.ImagePath" alt="Evidence photo" /></a>
+    }
+  </div>
+  }
+</div>
+
+<div class="card plain mb-2">
+  <h3 class="checkout-section-title">What happened</h3>
+  <ul class="timeline">
+    @foreach (var s in steps)
+    {
+      <li>
+        <span class="tl-icon">@s.Icon</span>
+        <span>@s.Text@if (s.When.HasValue) { <span class="hint"> &middot; @Time.ToLocal(s.When.Value).ToString("dd MMM HH:mm")</span> }</span>
+      </li>
+    }
+  </ul>
+</div>
