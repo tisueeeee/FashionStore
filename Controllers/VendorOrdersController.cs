@@ -16,16 +16,24 @@ public class VendorOrdersController : VendorAreaController
 {
     private const int PageSize = 20;
     private readonly IActivityLogger _log;
+    private readonly IOrderNotifier _notifier;
+    private readonly IRefundWorkflow _refunds;
 
-    public VendorOrdersController(AppDbContext db, UserManager<ApplicationUser> users, IActivityLogger log)
-        : base(db, users) => _log = log;
+    public VendorOrdersController(AppDbContext db, UserManager<ApplicationUser> users, IActivityLogger log, IOrderNotifier notifier, IRefundWorkflow refunds)
+        : base(db, users)
+    {
+        _log = log;
+        _notifier = notifier;
+        _refunds = refunds;
+    }
 
     [HttpGet("")]
     public async Task<IActionResult> Index(FulfillmentStatus? status, int page = 1)
     {
         page = Math.Max(1, page);
         var query = Db.VendorOrders.AsNoTracking()
-            .Where(v => v.VendorId == Shop.Id && v.Order.Status == OrderStatus.Paid);
+            // paid orders, plus parts that were refunded (a fully refunded order is no longer "Paid" but must stay visible)
+            .Where(v => v.VendorId == Shop.Id && (v.Order.Status == OrderStatus.Paid || v.Status == FulfillmentStatus.Refunded));
         if (status.HasValue) query = query.Where(v => v.Status == status.Value);
 
         var total = await query.CountAsync();
@@ -53,8 +61,8 @@ public class VendorOrdersController : VendorAreaController
     public async Task<IActionResult> Details(int id)
     {
         var vo = await Db.VendorOrders.AsNoTracking()
-            .Include(v => v.Order).Include(v => v.Items)
-            .FirstOrDefaultAsync(v => v.Id == id && v.VendorId == Shop.Id && v.Order.Status == OrderStatus.Paid);
+            .Include(v => v.Order).Include(v => v.Items).Include(v => v.RefundRequest)
+            .FirstOrDefaultAsync(v => v.Id == id && v.VendorId == Shop.Id && (v.Order.Status == OrderStatus.Paid || v.Status == FulfillmentStatus.Refunded));
         if (vo == null) return NotFound();
         return View(vo);
     }
@@ -92,7 +100,19 @@ public class VendorOrdersController : VendorAreaController
         await Db.SaveChangesAsync();
 
         await _log.LogAsync(CurrentUserId, $"Order{newStatus}", nameof(VendorOrder), vo.Id, vo.Order.OrderNumber);
+        await _notifier.ShipmentAsync(vo.Id); // email the buyer
         TempData["Success"] = $"Order {vo.Order.OrderNumber} marked as {newStatus}.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>Delivery problem (lost / damaged / returned): cancel the shipment and refund the buyer in full.</summary>
+    [HttpPost("{id:int}/undo-shipment")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UndoShipment(int id, string? reason, bool restock)
+    {
+        var error = await _refunds.UndoShipmentAsync(Shop.Id, id, reason ?? "", restock);
+        if (error != null) TempData["Error"] = error;
+        else TempData["Success"] = "Shipment cancelled and the customer has been refunded in full.";
         return RedirectToAction(nameof(Details), new { id });
     }
 }

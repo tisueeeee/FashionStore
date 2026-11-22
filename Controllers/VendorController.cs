@@ -39,12 +39,13 @@ public class VendorController : VendorAreaController
             LogoPath = Shop.LogoPath,
             LowStockThreshold = LowStockThreshold,
             ProductCount = await Db.Products.CountAsync(p => p.VendorId == vid),
+            RefundsToAnswer = await Db.RefundRequests.CountAsync(r => r.VendorOrder.VendorId == vid && r.Status == RefundRequestStatus.PendingVendor),
             OutOfStockCount = await activeSkus.CountAsync(s => s.StockQuantity == 0),
             LowStockCount = await activeSkus.CountAsync(s => s.StockQuantity > 0 && s.StockQuantity <= LowStockThreshold),
             PendingShipmentCount = await paidOrders.CountAsync(v => v.Status == FulfillmentStatus.Pending),
             ShippedCount = await paidOrders.CountAsync(v => v.Status == FulfillmentStatus.Shipped),
             ActivePromotions = await Db.Promotions.CountAsync(p => p.VendorId == vid && p.IsActive && p.EndsAt >= now),
-            Revenue = await paidOrders.Where(v => v.Status != FulfillmentStatus.Cancelled)
+            Revenue = await paidOrders.Where(v => v.Status != FulfillmentStatus.Cancelled && v.Status != FulfillmentStatus.Refunded)
                 .SumAsync(v => (decimal?)(v.Subtotal + v.ShippingFee - v.VendorDiscount)) ?? 0m,
             LowStock = await activeSkus.Where(s => s.StockQuantity <= LowStockThreshold)
                 .OrderBy(s => s.StockQuantity).ThenBy(s => s.Product.Name).Take(8)

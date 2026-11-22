@@ -37,6 +37,8 @@ public class AdminDashboardController : Controller
             AdminCount = adminRoleId == null ? 0 : await _db.UserRoles.CountAsync(ur => ur.RoleId == adminRoleId),
             VendorCount = await _db.Vendors.CountAsync(),
             SuspendedVendors = await _db.Vendors.CountAsync(v => v.Status == VendorStatus.Suspended),
+            RefundsToReview = await _db.RefundRequests.CountAsync(r => r.Status == RefundRequestStatus.PendingAdmin),
+            RefundedTotal = await _db.RefundRequests.Where(r => r.Status == RefundRequestStatus.Refunded).SumAsync(r => (decimal?)r.Amount) ?? 0m,
             ProductCount = await _db.Products.CountAsync(),
             HiddenProducts = await _db.Products.CountAsync(p => !p.IsActive),
             PaidOrders = await paid.CountAsync(),

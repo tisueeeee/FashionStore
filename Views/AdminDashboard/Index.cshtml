@@ -22,6 +22,8 @@
   <div class="stat"><div class="num">@Model.PaidOrders</div><div class="lbl">Paid orders</div></div>
   <div class="stat"><div class="num">@Money.Format(Model.GrossSales)</div><div class="lbl">Total paid by customers</div></div>
   <div class="stat @(Model.ToShip > 0 ? "warn" : "")"><div class="num">@Model.ToShip</div><div class="lbl">Shop orders waiting to ship</div></div>
+  <div class="stat @(Model.RefundsToReview > 0 ? "warn" : "")"><a asp-controller="AdminRefunds" asp-action="Index" style="color:inherit"><div class="num">@Model.RefundsToReview</div><div class="lbl">Refund cases to decide</div></a></div>
+  <div class="stat"><div class="num">@Money.Format(Model.RefundedTotal)</div><div class="lbl">Refunded so far</div></div>
   <div class="stat"><div class="num">@Model.UnpaidOrders</div><div class="lbl">Awaiting payment</div></div>
   <div class="stat"><div class="num">@Money.Format(Model.PlatformDiscountSpent)</div><div class="lbl">Site-wide discounts paid by platform</div></div>
   <div class="stat"><div class="num">@Model.ActivePlatformPromotions</div><div class="lbl">Active site-wide promotions</div></div>

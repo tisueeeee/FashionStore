@@ -85,6 +85,7 @@ public class VendorOrder
     public Vendor Vendor { get; set; } = null!;
     public Promotion? VendorPromotion { get; set; }
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
+    public RefundRequest? RefundRequest { get; set; }
 }
 
 /// <summary>Snapshot of what was bought (name/price copied so later edits don't change history).</summary>

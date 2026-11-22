@@ -8,6 +8,7 @@
   <a asp-action="Index" asp-route-status="Pending" class="@(Model.Status == FulfillmentStatus.Pending ? "on" : "")">To ship</a>
   <a asp-action="Index" asp-route-status="Shipped" class="@(Model.Status == FulfillmentStatus.Shipped ? "on" : "")">Shipped</a>
   <a asp-action="Index" asp-route-status="Delivered" class="@(Model.Status == FulfillmentStatus.Delivered ? "on" : "")">Delivered</a>
+  <a asp-action="Index" asp-route-status="Refunded" class="@(Model.Status == FulfillmentStatus.Refunded ? "on" : "")">Refunded</a>
 </div>
 
 @if (Model.Items.Count == 0)

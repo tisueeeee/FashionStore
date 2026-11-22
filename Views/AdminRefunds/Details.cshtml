@@ -1,0 +1,38 @@
+@model RefundRequest
+@{ Layout = "_AdminLayout"; ViewData["Title"] = "Refund request"; }
+<div class="page-head">
+  <h1>Refund request</h1>
+  <a asp-action="Index" class="btn btn-outline btn-sm">&larr; All requests</a>
+</div>
+
+<partial name="_RefundSummary" model="Model" />
+
+@if (Model.Status == RefundRequestStatus.PendingAdmin)
+{
+  <div class="card plain mb-2">
+    <h3 class="checkout-section-title">Your decision (final)</h3>
+    <p class="hint">Read the customer's reason and photos above and the shop's reason for rejecting it.</p>
+
+    <form asp-action="Approve" asp-route-id="@Model.Id" method="post"
+          onsubmit="return confirm('Refund @Money.Format(Model.Amount) to the customer? This cannot be undone.');">
+      <div class="form-group">
+        <label for="noteA">Note (optional)</label>
+        <input id="noteA" name="note" class="form-control" maxlength="1000" />
+      </div>
+      <label class="check"><input type="checkbox" name="restock" value="true" /> The items come back to the shop: add them back to its stock</label>
+      <button type="submit" class="btn btn-primary mt-1">Approve and refund @Money.Format(Model.Amount)</button>
+    </form>
+
+    <hr style="border-color:var(--border);margin:1.5rem 0" />
+
+    <form asp-action="Reject" asp-route-id="@Model.Id" method="post"
+          onsubmit="return confirm('Reject this request? The customer will not be refunded.');">
+      <div class="form-group">
+        <label for="noteR">Or reject - explain your decision</label>
+        <textarea id="noteR" name="note" class="form-control" rows="3" minlength="10" maxlength="1000" required></textarea>
+        <span class="hint">The customer and the shop will both receive this explanation.</span>
+      </div>
+      <button type="submit" class="btn btn-danger">Reject the request</button>
+    </form>
+  </div>
+}

@@ -1,0 +1,40 @@
+@model List<RefundRowViewModel>
+@inject ILocalTime Time
+@{ ViewData["Title"] = "My refunds"; }
+<div class="breadcrumb">
+  <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
+  <a asp-controller="Orders" asp-action="Index">My Orders</a><span class="sep">/</span>
+  <span class="current">Refunds</span>
+</div>
+<h2 class="section-title mb-3">My refund requests</h2>
+
+@if (Model.Count == 0)
+{
+  <div class="empty-state">
+    <div class="page-icon">💸</div>
+    <h3>No refund requests</h3>
+    <p>If something is wrong with a shipped order, open it under My Orders and choose "Request a refund".</p>
+    <a asp-controller="Orders" asp-action="Index" class="btn btn-primary">My Orders</a>
+  </div>
+}
+else
+{
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Order</th><th>Shop</th><th>Amount</th><th>Status</th><th>Sent</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var r in Model)
+    {
+      <tr>
+        <td><strong>@r.OrderNumber</strong></td>
+        <td>@r.BrandName</td>
+        <td>@Money.Format(r.Amount)</td>
+        <td><span class="badge rf-@(r.Status.ToString().ToLower())">@TextFormat.RefundLabel(r.Status)</span></td>
+        <td>@Time.ToLocal(r.CreatedAt).ToString("dd MMM yyyy")</td>
+        <td><a asp-action="Details" asp-route-id="@r.Id" class="btn btn-outline btn-sm">Open</a></td>
+      </tr>
+    }
+    </tbody>
+  </table>
+  </div>
+}

@@ -37,6 +37,18 @@
         <input type="hidden" name="newStatus" value="Delivered" />
         <button type="submit" class="btn btn-primary">Mark as delivered</button>
       </form>
+      <hr />
+      <details>
+        <summary class="text-gold" style="cursor:pointer">Problem with the delivery? Undo shipment</summary>
+        <form asp-action="UndoShipment" asp-route-id="@Model.Id" method="post"
+              onsubmit="return confirm('This cancels the shipment and refunds the customer @Money.Format(Model.Total) in full. Continue?');">
+          <p class="hint">Use this when the parcel is lost, damaged or sent back. The order is cancelled, the customer is refunded in full and notified by email. This cannot be undone.</p>
+          <label for="reason">What went wrong? (at least 10 characters)</label>
+          <textarea id="reason" name="reason" rows="3" maxlength="900" required minlength="10"></textarea>
+          <label class="check"><input type="checkbox" name="restock" value="true" /> Put the items back into stock (tick only if you have the goods back)</label>
+          <button type="submit" class="btn btn-outline btn-sm">Undo shipment and refund</button>
+        </form>
+      </details>
     }
     else
     {
@@ -44,6 +56,14 @@
     }
   </div>
 </div>
+
+@if (Model.RefundRequest != null)
+{
+  <div class="alert alert-info">
+    Refund request for this order: <span class="badge rf-@(Model.RefundRequest.Status.ToString().ToLower())">@TextFormat.RefundLabel(Model.RefundRequest.Status)</span>
+    <a asp-controller="VendorRefunds" asp-action="Details" asp-route-id="@Model.RefundRequest.Id" class="text-gold">Open</a>
+  </div>
+}
 
 <h2>Items</h2>
 <table>

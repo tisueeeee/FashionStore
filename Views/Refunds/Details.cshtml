@@ -1,0 +1,19 @@
+@model RefundRequest
+@{ ViewData["Title"] = "Refund request"; }
+<div class="breadcrumb">
+  <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
+  <a asp-controller="Orders" asp-action="Index">My Orders</a><span class="sep">/</span>
+  <a asp-action="Index">Refunds</a><span class="sep">/</span>
+  <span class="current">@Model.VendorOrder.Order.OrderNumber</span>
+</div>
+<h2 class="section-title mb-3">Refund request</h2>
+
+<partial name="_RefundSummary" model="Model" />
+
+@if (Model.Status == RefundRequestStatus.PendingVendor || Model.Status == RefundRequestStatus.PendingAdmin)
+{
+  <form asp-action="Withdraw" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Withdraw this refund request?');">
+    <button type="submit" class="btn btn-outline">Withdraw my request</button>
+  </form>
+}
+<p class="mt-2"><a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.VendorOrder.OrderId" class="text-gold">← Back to the order</a></p>
