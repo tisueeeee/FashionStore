@@ -58,7 +58,7 @@ public class CartService : ICartService
             .Select(i => new
             {
                 i.Id, i.Quantity, i.SkuId,
-                i.Sku.Size, i.Sku.Color, i.Sku.Price, Stock = i.Sku.StockQuantity,
+                i.Sku.Size, i.Sku.Color, i.Sku.Price, Stock = Math.Max(0, i.Sku.StockQuantity - i.Sku.ReservedQuantity),
                 SkuActive = i.Sku.IsActive,
                 ProductId = i.Sku.ProductId,
                 ProductName = i.Sku.Product.Name,

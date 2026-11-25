@@ -315,6 +315,12 @@ public class VendorProductsController : VendorAreaController
             return RedirectToAction(nameof(Inventory), new { lowOnly });
         }
 
+        if (quantity < sku.ReservedQuantity)
+        {
+            TempData["Error"] = $"Cannot set stock to {quantity}. Currently, {sku.ReservedQuantity} item(s) are reserved in active customer checkouts.";
+            return RedirectToAction(nameof(Inventory), new { lowOnly });
+        }
+
         if (!string.IsNullOrEmpty(rowVersion))
         {
             try { Db.Entry(sku).Property(s => s.RowVersion).OriginalValue = Convert.FromBase64String(rowVersion); }

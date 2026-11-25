@@ -1,0 +1,53 @@
+@model ManageMfaViewModel
+@{ ViewData["Title"] = "Two-Factor Authentication (2FA)"; }
+<div class="card narrow" style="max-width:560px">
+  <div class="breadcrumb" style="margin-bottom:1rem">
+    <a asp-action="Profile">My profile</a><span class="sep">/</span>
+    <span class="current">Two-Factor Authentication</span>
+  </div>
+
+  <h1>Two-Factor Authentication</h1>
+  <p class="hint">Two-Factor Authentication (2FA) adds an extra layer of security to your LuxeThread account by requiring a 6-digit verification code sent to your email whenever you log in.</p>
+
+  <div class="card plain mt-2" style="background:var(--bg-card, #1e1e24);padding:1.2rem;border-radius:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.8rem">
+      <div>
+        <strong>Status:</strong>
+        @if (Model.IsMfaEnabled)
+        {
+          <span class="badge badge-success" style="background:#28a745;color:#fff;padding:0.25rem 0.6rem;border-radius:4px;margin-left:0.5rem">Enabled</span>
+        }
+        else
+        {
+          <span class="badge badge-secondary" style="background:#6c757d;color:#fff;padding:0.25rem 0.6rem;border-radius:4px;margin-left:0.5rem">Disabled</span>
+        }
+      </div>
+
+      @if (!Model.IsMfaEnabled)
+      {
+        <a asp-action="EnableMfa" class="btn btn-primary btn-sm">Enable 2FA</a>
+      }
+      else
+      {
+        <a asp-action="DisableMfa" class="btn btn-outline btn-sm text-error" style="border-color:#dc3545;color:#dc3545">Disable 2FA</a>
+      }
+    </div>
+
+    @if (Model.IsMfaEnabled)
+    {
+      <hr style="margin:1rem 0;border-color:rgba(255,255,255,0.1)" />
+      <div style="margin-top:0.8rem">
+        <h4 style="margin-bottom:0.4rem">Backup Recovery Codes</h4>
+        <p class="hint">You have <strong>@Model.ActiveRecoveryCodesCount</strong> active recovery code(s) remaining. Recovery codes let you log in if you ever lose access to your email inbox.</p>
+        <form asp-action="RegenerateRecoveryCodes" method="post" style="margin-top:0.6rem">
+          <button type="submit" class="btn btn-outline btn-sm" onclick="return confirm('Generating new recovery codes will immediately invalidate all existing ones. Are you sure?');">
+            Regenerate recovery codes
+          </button>
+        </form>
+      </div>
+    }
+  </div>
+
+  <p class="mt-2"><a asp-action="Profile" class="text-gold">&larr; Back to Profile</a></p>
+</div>
+

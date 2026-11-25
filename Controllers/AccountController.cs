@@ -16,9 +16,11 @@ public class AccountController : Controller
     private readonly IAppEmailSender _email;
     private readonly IActivityLogger _log;
     private readonly IImageStorage _images;
+    private readonly ISecurityTokenService _securityTokens;
 
     public AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn,
-        IVendorOnboardingService vendors, IAppEmailSender email, IActivityLogger log, IImageStorage images)
+        IVendorOnboardingService vendors, IAppEmailSender email, IActivityLogger log, IImageStorage images,
+        ISecurityTokenService securityTokens)
     {
         _images = images;
         _users = users;
@@ -26,6 +28,7 @@ public class AccountController : Controller
         _vendors = vendors;
         _email = email;
         _log = log;
+        _securityTokens = securityTokens;
     }
 
     // ───── Register ─────
@@ -96,9 +99,37 @@ public class AccountController : Controller
             var result = await _signIn.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
             if (result.Succeeded)
             {
+                // Mitigate session fixation: destroy unauthenticated pre-login session state
+                HttpContext.Session.Clear();
+
                 if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
                     return Redirect(model.ReturnUrl);
                 return RedirectToAction("Index", "Home");
+            }
+            if (result.RequiresTwoFactor)
+            {
+                var twoFactorUser = await _signIn.GetTwoFactorAuthenticationUserAsync();
+                if (twoFactorUser == null)
+                {
+                    ModelState.AddModelError("", "Unable to load two-factor authentication user.");
+                    return View(model);
+                }
+
+                var (otp, _) = await _securityTokens.GenerateTokenAsync(
+                    twoFactorUser.Id,
+                    SecurityTokenType.MfaEmailOtp,
+                    "LoginMfa",
+                    TimeSpan.FromMinutes(10),
+                    digitLength: 6,
+                    ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+                    userAgent: Request.Headers.UserAgent.ToString());
+
+                await _email.SendAsync(twoFactorUser.Email!, "Your LuxeThread 2FA Login Code",
+                    $"<p>Hi {System.Net.WebUtility.HtmlEncode(twoFactorUser.FullName)},</p>" +
+                    $"<p>Your two-factor verification code is: <strong style='font-size:1.4em;letter-spacing:2px;'>{otp}</strong></p>" +
+                    $"<p>This code expires in 10 minutes. If you did not attempt to sign in, someone else may know your password.</p>");
+
+                return RedirectToAction(nameof(LoginWith2fa), new { returnUrl = model.ReturnUrl, rememberMe = model.RememberMe });
             }
             if (result.IsLockedOut)
             {
@@ -115,12 +146,257 @@ public class AccountController : Controller
     [HttpPost, Authorize]
     public async Task<IActionResult> Logout()
     {
+        HttpContext.Session.Clear();
         await _signIn.SignOutAsync();
         return RedirectToAction("Index", "Home");
     }
 
     [HttpGet]
     public IActionResult AccessDenied() => View();
+
+    // ───── Two-Factor Authentication Login ─────
+    [HttpGet]
+    public async Task<IActionResult> LoginWith2fa(string? returnUrl = null, bool rememberMe = false)
+    {
+        var user = await _signIn.GetTwoFactorAuthenticationUserAsync();
+        if (user == null) return RedirectToAction(nameof(Login));
+
+        return View(new LoginWith2faViewModel { ReturnUrl = returnUrl, RememberMe = rememberMe });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> LoginWith2fa(LoginWith2faViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var user = await _signIn.GetTwoFactorAuthenticationUserAsync();
+        if (user == null) return RedirectToAction(nameof(Login));
+
+        var (ok, error) = await _securityTokens.ValidateAndConsumeTokenAsync(
+            user.Id, SecurityTokenType.MfaEmailOtp, model.Code, "LoginMfa");
+
+        if (!ok)
+        {
+            ModelState.AddModelError(nameof(model.Code), error ?? "Invalid verification code.");
+            return View(model);
+        }
+
+        await _signIn.SignInAsync(user, isPersistent: model.RememberMe);
+        HttpContext.Session.Clear();
+
+        await _log.LogAsync(user.Id, "MfaLoginSuccess", nameof(ApplicationUser), user.Id, "Email OTP");
+
+        if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
+            return Redirect(model.ReturnUrl);
+        return RedirectToAction("Index", "Home");
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Resend2faCode(string? returnUrl, bool rememberMe)
+    {
+        var user = await _signIn.GetTwoFactorAuthenticationUserAsync();
+        if (user == null) return RedirectToAction(nameof(Login));
+
+        var (otp, _) = await _securityTokens.GenerateTokenAsync(
+            user.Id,
+            SecurityTokenType.MfaEmailOtp,
+            "LoginMfa",
+            TimeSpan.FromMinutes(10),
+            digitLength: 6,
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+            userAgent: Request.Headers.UserAgent.ToString());
+
+        await _email.SendAsync(user.Email!, "Your LuxeThread 2FA Login Code",
+            $"<p>Hi {System.Net.WebUtility.HtmlEncode(twoFactorUserFullName(user))},</p>" +
+            $"<p>Your two-factor verification code is: <strong style='font-size:1.4em;letter-spacing:2px;'>{otp}</strong></p>" +
+            $"<p>This code expires in 10 minutes.</p>");
+
+        TempData["Success"] = "A new verification code has been sent to your email.";
+        return RedirectToAction(nameof(LoginWith2fa), new { returnUrl, rememberMe });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> LoginWithRecoveryCode(string? returnUrl = null, bool rememberMe = false)
+    {
+        var user = await _signIn.GetTwoFactorAuthenticationUserAsync();
+        if (user == null) return RedirectToAction(nameof(Login));
+
+        return View(new LoginWithRecoveryCodeViewModel { ReturnUrl = returnUrl, RememberMe = rememberMe });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> LoginWithRecoveryCode(LoginWithRecoveryCodeViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var user = await _signIn.GetTwoFactorAuthenticationUserAsync();
+        if (user == null) return RedirectToAction(nameof(Login));
+
+        var (ok, error) = await _securityTokens.ValidateAndConsumeTokenAsync(
+            user.Id, SecurityTokenType.MfaRecoveryCode, model.RecoveryCode, "RecoveryCode");
+
+        if (!ok)
+        {
+            ModelState.AddModelError(nameof(model.RecoveryCode), error ?? "Invalid recovery code.");
+            return View(model);
+        }
+
+        await _signIn.SignInAsync(user, isPersistent: model.RememberMe);
+        HttpContext.Session.Clear();
+
+        await _log.LogAsync(user.Id, "MfaRecoveryCodeLogin", nameof(ApplicationUser), user.Id);
+        TempData["Success"] = "Welcome back! You signed in using a single-use backup recovery code.";
+
+        if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
+            return Redirect(model.ReturnUrl);
+        return RedirectToAction("Index", "Home");
+    }
+
+    // ───── Manage 2FA ─────
+    [HttpGet, Authorize]
+    public async Task<IActionResult> ManageMfa()
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return Challenge();
+
+        var recoveryCount = await _securityTokens.CountActiveRecoveryCodesAsync(user.Id);
+        return View(new ManageMfaViewModel
+        {
+            IsMfaEnabled = user.TwoFactorEnabled,
+            Email = user.Email ?? "",
+            ActiveRecoveryCodesCount = recoveryCount
+        });
+    }
+
+    [HttpGet, Authorize]
+    public async Task<IActionResult> EnableMfa()
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        if (user.TwoFactorEnabled) return RedirectToAction(nameof(ManageMfa));
+
+        // Generate and email initial 6-digit confirmation code
+        var (code, _) = await _securityTokens.GenerateTokenAsync(
+            user.Id,
+            SecurityTokenType.MfaEmailOtp,
+            "EnableMfa",
+            TimeSpan.FromMinutes(10),
+            digitLength: 6,
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+            userAgent: Request.Headers.UserAgent.ToString());
+
+        await _email.SendAsync(user.Email!, "Verify your email to enable LuxeThread 2FA",
+            $"<p>Hi {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>" +
+            $"<p>To enable two-factor authentication on your account, enter the following code:</p>" +
+            $"<p><strong style='font-size:1.4em;letter-spacing:2px;'>{code}</strong></p>" +
+            $"<p>This code expires in 10 minutes.</p>");
+
+        return View(new EnableMfaViewModel());
+    }
+
+    [HttpPost, Authorize]
+    public async Task<IActionResult> EnableMfa(EnableMfaViewModel model)
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        if (user.TwoFactorEnabled) return RedirectToAction(nameof(ManageMfa));
+
+        if (!ModelState.IsValid) return View(model);
+
+        var (ok, error) = await _securityTokens.ValidateAndConsumeTokenAsync(
+            user.Id, SecurityTokenType.MfaEmailOtp, model.Code, "EnableMfa");
+
+        if (!ok)
+        {
+            ModelState.AddModelError(nameof(model.Code), error ?? "Invalid confirmation code.");
+            return View(model);
+        }
+
+        user.TwoFactorEnabled = true;
+        user.UpdatedAt = DateTime.UtcNow;
+        var updateResult = await _users.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            foreach (var e in updateResult.Errors) ModelState.AddModelError("", e.Description);
+            return View(model);
+        }
+
+        // Generate 5 backup recovery codes
+        var codes = await _securityTokens.GenerateRecoveryCodesAsync(user.Id, 5);
+        await _log.LogAsync(user.Id, "MfaEnabled", nameof(ApplicationUser), user.Id);
+
+        TempData["RecoveryCodes"] = string.Join(";", codes);
+        TempData["Success"] = "Two-factor authentication is now enabled!";
+        return RedirectToAction(nameof(ShowRecoveryCodes));
+    }
+
+    [HttpGet, Authorize]
+    public IActionResult ShowRecoveryCodes()
+    {
+        var raw = TempData["RecoveryCodes"] as string;
+        if (string.IsNullOrEmpty(raw))
+            return RedirectToAction(nameof(ManageMfa));
+
+        var codes = raw.Split(';', StringSplitOptions.RemoveEmptyEntries).ToList();
+        return View(new ShowRecoveryCodesViewModel { RecoveryCodes = codes });
+    }
+
+    [HttpGet, Authorize]
+    public async Task<IActionResult> DisableMfa()
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        if (!user.TwoFactorEnabled) return RedirectToAction(nameof(ManageMfa));
+
+        return View(new DisableMfaViewModel());
+    }
+
+    [HttpPost, Authorize]
+    public async Task<IActionResult> DisableMfa(DisableMfaViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        if (!user.TwoFactorEnabled) return RedirectToAction(nameof(ManageMfa));
+
+        var validPassword = await _users.CheckPasswordAsync(user, model.Password);
+        if (!validPassword)
+        {
+            ModelState.AddModelError(nameof(model.Password), "Incorrect password.");
+            return View(model);
+        }
+
+        user.TwoFactorEnabled = false;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _users.UpdateAsync(user);
+
+        // Revoke all remaining recovery codes and active OTPs
+        await _securityTokens.RevokeUserTokensAsync(user.Id, SecurityTokenType.MfaRecoveryCode);
+        await _securityTokens.RevokeUserTokensAsync(user.Id, SecurityTokenType.MfaEmailOtp);
+
+        await _log.LogAsync(user.Id, "MfaDisabled", nameof(ApplicationUser), user.Id);
+        TempData["Success"] = "Two-factor authentication has been disabled.";
+        return RedirectToAction(nameof(ManageMfa));
+    }
+
+    [HttpPost, Authorize]
+    public async Task<IActionResult> RegenerateRecoveryCodes()
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        if (!user.TwoFactorEnabled) return RedirectToAction(nameof(ManageMfa));
+
+        var codes = await _securityTokens.GenerateRecoveryCodesAsync(user.Id, 5);
+        await _log.LogAsync(user.Id, "MfaRecoveryCodesRegenerated", nameof(ApplicationUser), user.Id);
+
+        TempData["RecoveryCodes"] = string.Join(";", codes);
+        TempData["Success"] = "New backup recovery codes have been generated. Previous codes are now invalid.";
+        return RedirectToAction(nameof(ShowRecoveryCodes));
+    }
+
+    private static string twoFactorUserFullName(ApplicationUser u) =>
+        string.IsNullOrWhiteSpace(u.FullName) ? "there" : u.FullName;
 
     // ───── Forgot / reset password ─────
     [HttpGet]

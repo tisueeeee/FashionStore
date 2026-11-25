@@ -22,6 +22,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<ProcessedStripeEvent> ProcessedStripeEvents => Set<ProcessedStripeEvent>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
+    public DbSet<UserSecurityToken> UserSecurityTokens => Set<UserSecurityToken>();
+    public DbSet<UserAddress> UserAddresses => Set<UserAddress>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder cb)
     {
@@ -78,6 +80,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             {
                 t.HasCheckConstraint("CK_ProductSkus_Stock", "[StockQuantity] >= 0"); // can never go negative
                 t.HasCheckConstraint("CK_ProductSkus_Price", "[Price] >= 0");
+                t.HasCheckConstraint("CK_ProductSkus_ReservedStock", "[ReservedQuantity] >= 0 AND [ReservedQuantity] <= [StockQuantity]");
             });
         });
 
@@ -120,6 +123,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         {
             e.HasIndex(o => o.OrderNumber).IsUnique();
             e.HasIndex(o => new { o.BuyerId, o.CreatedAt });
+            e.HasIndex(o => new { o.Status, o.ReservationExpiresAt });
             e.HasOne(o => o.Buyer).WithMany(u => u.Orders).HasForeignKey(o => o.BuyerId);
             e.HasOne(o => o.PlatformPromotion).WithMany().HasForeignKey(o => o.PlatformPromotionId);
             e.HasMany(o => o.VendorOrders).WithOne(v => v.Order).HasForeignKey(v => v.OrderId)
@@ -151,6 +155,24 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         {
             e.HasIndex(a => a.CreatedAt);
             e.HasOne(a => a.User).WithMany().HasForeignKey(a => a.UserId);
+        });
+
+        // ── Security Tokens (MFA, OTP, Device Trust, Password Reset) ──
+        b.Entity<UserSecurityToken>(e =>
+        {
+            e.HasIndex(t => t.UserId);
+            e.HasIndex(t => t.TokenHash);
+            e.HasIndex(t => new { t.UserId, t.TokenType, t.ExpiresAt, t.IsRevoked });
+            e.HasOne(t => t.User).WithMany(u => u.SecurityTokens).HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ── User Address Book ──
+        b.Entity<UserAddress>(e =>
+        {
+            e.HasIndex(a => new { a.UserId, a.IsDefault });
+            e.HasOne(a => a.User).WithMany(u => u.Addresses).HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

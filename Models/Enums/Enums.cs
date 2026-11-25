@@ -26,3 +26,15 @@ public enum OrderStatus { PendingPayment, Paid, Cancelled, Refunded }
 public enum FulfillmentStatus { Pending, Shipped, Delivered, Cancelled }
 
 public enum PaymentStatus { Pending, Succeeded, Failed, Refunded }
+
+/// <summary>Types of security tokens used for MFA, account security, and session management.</summary>
+public enum SecurityTokenType
+{
+    MfaEmailOtp,
+    MfaSmsOtp,
+    MfaAuthenticatorKey,
+    MfaRecoveryCode,
+    DeviceTrustToken,
+    PasswordResetToken,
+    SessionSecurityToken
+}

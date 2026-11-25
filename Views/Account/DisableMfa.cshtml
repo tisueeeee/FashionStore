@@ -1,0 +1,27 @@
+@model DisableMfaViewModel
+@{ ViewData["Title"] = "Disable Two-Factor Authentication"; }
+<div class="card narrow" style="max-width:500px">
+  <div class="breadcrumb" style="margin-bottom:1rem">
+    <a asp-action="Profile">My profile</a><span class="sep">/</span>
+    <a asp-action="ManageMfa">2FA</a><span class="sep">/</span>
+    <span class="current">Disable</span>
+  </div>
+
+  <h1>Disable 2FA</h1>
+  <p class="hint">Disabling two-factor authentication will remove the extra login security requirement. All existing backup recovery codes will also be revoked.</p>
+
+  <form asp-action="DisableMfa" method="post" class="mt-2">
+    <div asp-validation-summary="ModelOnly" class="text-error"></div>
+
+    <label asp-for="Password"></label>
+    <input asp-for="Password" autocomplete="current-password" autofocus />
+    <span asp-validation-for="Password" class="field-error"></span>
+
+    <button type="submit" class="btn btn-primary btn-block mt-2" style="background:#dc3545;border-color:#dc3545">Confirm and Disable 2FA</button>
+  </form>
+
+  <p class="mt-2 text-center">
+    <a asp-action="ManageMfa" class="text-muted">Cancel</a>
+  </p>
+</div>
+

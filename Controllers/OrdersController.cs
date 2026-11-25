@@ -72,18 +72,43 @@ public class OrdersController : Controller
         if (order == null) return NotFound();
         if (order.Status != OrderStatus.PendingPayment) return RedirectToAction(nameof(Details), new { id });
 
-        // is everything still in stock?
         var needed = await _db.OrderItems.Where(i => i.VendorOrder.OrderId == id)
             .GroupBy(i => new { i.SkuId, i.ProductName })
             .Select(g => new { g.Key.SkuId, g.Key.ProductName, Qty = g.Sum(i => i.Quantity) }).ToListAsync();
-        var skuIds = needed.Select(n => n.SkuId).ToList();
-        var stock = await _db.ProductSkus.AsNoTracking().Where(s => skuIds.Contains(s.Id))
-            .ToDictionaryAsync(s => s.Id, s => s.StockQuantity);
-        var short1 = needed.FirstOrDefault(n => !stock.TryGetValue(n.SkuId, out var have) || have < n.Qty);
-        if (short1 != null)
+
+        // Check if reservation is still active or re-reserve
+        var isExpired = order.ReservationExpiresAt == null || order.ReservationExpiresAt < DateTime.UtcNow;
+        if (isExpired)
         {
-            TempData["Error"] = $"\"{short1.ProductName}\" is no longer available in that quantity. Please cancel this order and place a new one.";
-            return RedirectToAction(nameof(Details), new { id });
+            var reReserved = new List<(int SkuId, int Qty)>();
+            var failed = false;
+            foreach (var item in needed)
+            {
+                var skuId = item.SkuId;
+                var qty = item.Qty;
+                var rows = await _db.ProductSkus
+                    .Where(s => s.Id == skuId && (s.StockQuantity - s.ReservedQuantity) >= qty)
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.ReservedQuantity, x => x.ReservedQuantity + qty));
+                if (rows == 0) { failed = true; break; }
+                reReserved.Add((skuId, qty));
+            }
+
+            if (failed)
+            {
+                foreach (var (sId, qty) in reReserved)
+                {
+                    var rId = sId;
+                    var rQty = qty;
+                    await _db.ProductSkus
+                        .Where(s => s.Id == rId && s.ReservedQuantity >= rQty)
+                        .ExecuteUpdateAsync(s => s.SetProperty(x => x.ReservedQuantity, x => x.ReservedQuantity - rQty));
+                }
+                TempData["Error"] = "One or more items in this order are no longer available in stock. Please cancel and place a new order.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            order.ReservationExpiresAt = DateTime.UtcNow.AddMinutes(15);
+            await _db.SaveChangesAsync();
         }
 
         var baseUrl = $"{Request.Scheme}://{Request.Host}";

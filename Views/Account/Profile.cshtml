@@ -26,5 +26,8 @@
 
     <button type="submit" class="btn btn-primary mt-2">Save</button>
   </form>
-  <p class="mt-2"><a asp-action="ChangePassword" class="text-gold">Change my password</a></p>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.2rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.08)">
+    <a asp-action="ChangePassword" class="text-gold">Change my password</a>
+    <a asp-action="ManageMfa" class="text-gold">Two-Factor Authentication (2FA) &rarr;</a>
+  </div>
 </div>
