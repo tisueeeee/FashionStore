@@ -23,6 +23,21 @@
       <div class="card plain mb-2">
         <h3 class="checkout-section-title">Shipping Information</h3>
         <div asp-validation-summary="ModelOnly" class="text-error"></div>
+        @if (Model.SavedAddresses.Count > 0)
+        {
+          <div class="form-group">
+            <label for="savedAddress">Use an address you used before</label>
+            <select id="savedAddress" class="form-control">
+              <option value="">- Type a new address -</option>
+              @for (var i = 0; i < Model.SavedAddresses.Count; i++)
+              {
+                var a = Model.SavedAddresses[i];
+                <option value="@i" data-name="@a.Name" data-phone="@a.Phone" data-address="@a.Address">@a.Name &middot; @TextFormat.Shorten(a.Address, 55) (@a.Source)</option>
+              }
+            </select>
+            <span class="hint">Picking one fills in the name, phone and address below. You can still edit them.</span>
+          </div>
+        }
         <div class="form-row">
           <div class="form-group">
             <label for="ShippingName">Full name</label>
@@ -134,4 +149,19 @@
   document.getElementById('code').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); document.getElementById('applyBtn').click(); }
   });
+</script>
+
+<script>
+  // Choosing a saved address fills the three fields.
+  (function () {
+    var pick = document.getElementById('savedAddress');
+    if (!pick) return;
+    pick.addEventListener('change', function () {
+      var o = pick.options[pick.selectedIndex];
+      if (!o.value) return;
+      document.getElementById('ShippingName').value = o.dataset.name || '';
+      document.getElementById('ShippingPhone').value = o.dataset.phone || '';
+      document.getElementById('ShippingAddress').value = o.dataset.address || '';
+    });
+  })();
 </script>

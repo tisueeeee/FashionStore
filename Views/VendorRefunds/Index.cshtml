@@ -1,0 +1,37 @@
+@model RefundListViewModel
+@inject ILocalTime Time
+@{ Layout = "_VendorLayout"; ViewData["Title"] = "Refund requests"; }
+<h1>Refund requests</h1>
+<p class="hint mb-2">Accept and the customer is refunded at once. Reject and an admin makes the final decision, so explain your reason clearly.</p>
+
+<div class="tabs">
+  <a asp-action="Index" asp-route-tab="waiting" class="@(Model.Tab == "waiting" ? "on" : "")">Waiting for my answer (@Model.WaitingCount)</a>
+  <a asp-action="Index" asp-route-tab="all" class="@(Model.Tab == "all" ? "on" : "")">All requests</a>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+  <p class="muted">@(Model.Tab == "waiting" ? "Nothing is waiting for you." : "No refund requests yet.")</p>
+}
+else
+{
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Photos</th><th>Status</th><th>Sent</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Items)
+    {
+      <tr>
+        <td><strong>@r.OrderNumber</strong></td>
+        <td>@r.BuyerName</td>
+        <td>@Money.Format(r.Amount)</td>
+        <td>@r.PhotoCount</td>
+        <td><span class="badge rf-@(r.Status.ToString().ToLower())">@TextFormat.RefundLabel(r.Status)</span></td>
+        <td>@Time.ToLocal(r.CreatedAt).ToString("dd MMM yyyy")</td>
+        <td><a asp-action="Details" asp-route-id="@r.Id" class="btn btn-outline btn-sm">Open</a></td>
+      </tr>
+    }
+    </tbody>
+  </table>
+  </div>
+}

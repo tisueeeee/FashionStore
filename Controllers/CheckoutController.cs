@@ -7,6 +7,7 @@ using FashionStore.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FashionStore.Controllers;
 
@@ -20,9 +21,11 @@ public class CheckoutController : Controller
     private readonly ICheckoutService _checkout;
     private readonly IPaymentService _payments;
     private readonly UserManager<ApplicationUser> _users;
+    private readonly AppDbContext _db;
 
-    public CheckoutController(ICheckoutService checkout, IPaymentService payments, UserManager<ApplicationUser> users)
+    public CheckoutController(ICheckoutService checkout, IPaymentService payments, UserManager<ApplicationUser> users, AppDbContext db)
     {
+        _db = db;
         _checkout = checkout;
         _payments = payments;
         _users = users;
@@ -176,15 +179,20 @@ public class CheckoutController : Controller
         if (posted == null && preview.Pricing.Rejections.Count > 0)
             TempData["Error"] = string.Join(" ", preview.Pricing.Rejections.Select(r => r.Message));
 
+        // addresses used before (most recent first), then the one in the profile
+        var saved = await LoadSavedAddressesAsync();
+
         var form = posted ?? ReadStashedForm();
         if (form == null)
         {
+            // start from the most recently used address, so repeat buyers type nothing
+            var first = saved.FirstOrDefault();
             var user = await _users.GetUserAsync(User);
             form = new CheckoutForm
             {
-                ShippingName = user?.FullName ?? "",
-                ShippingPhone = user?.PhoneNumber ?? "",
-                ShippingAddress = user?.Address ?? ""
+                ShippingName = first?.Name ?? user?.FullName ?? "",
+                ShippingPhone = first?.Phone ?? user?.PhoneNumber ?? "",
+                ShippingAddress = first?.Address ?? user?.Address ?? ""
             };
         }
 
@@ -193,8 +201,37 @@ public class CheckoutController : Controller
             Cart = preview.Cart,
             Pricing = preview.Pricing,
             Form = form,
+            SavedAddresses = saved,
             PaymentsConfigured = _payments.IsConfigured
         };
+    }
+
+    private async Task<List<SavedAddress>> LoadSavedAddressesAsync()
+    {
+        var used = await _db.Orders.AsNoTracking().Where(o => o.BuyerId == UserId)
+            .OrderByDescending(o => o.CreatedAt)
+            .Select(o => new { o.ShippingName, o.ShippingPhone, o.ShippingAddress, o.CreatedAt })
+            .Take(40).ToListAsync();
+
+        var list = used
+            .GroupBy(o => new { o.ShippingName, o.ShippingPhone, o.ShippingAddress })   // the same address once
+            .Select(g => new SavedAddress
+            {
+                Name = g.Key.ShippingName, Phone = g.Key.ShippingPhone, Address = g.Key.ShippingAddress,
+                Source = "used " + g.First().CreatedAt.ToString("dd MMM yyyy")
+            })
+            .Take(5).ToList();
+
+        var user = await _users.GetUserAsync(User);
+        if (user != null && !string.IsNullOrWhiteSpace(user.Address)
+            && !list.Any(a => string.Equals(a.Address.Trim(), user.Address.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            list.Add(new SavedAddress
+            {
+                Name = user.FullName, Phone = user.PhoneNumber ?? "", Address = user.Address.Trim(), Source = "from your profile"
+            });
+        }
+        return list;
     }
 
     private List<string> GetCodes() =>

@@ -23,7 +23,15 @@ public enum DiscountType { Percentage, FixedAmount }
 
 public enum OrderStatus { PendingPayment, Paid, Cancelled, Refunded }
 
-public enum FulfillmentStatus { Pending, Shipped, Delivered, Cancelled }
+public enum FulfillmentStatus { Pending, Shipped, Delivered, Cancelled, Refunded }
+
+/// <summary>Where a refund request is in its journey.
+/// PendingVendor   : sent by the buyer, waiting for the shop to answer.
+/// PendingAdmin    : the shop rejected it, so an admin decides (final).
+/// Refunded        : money returned (accepted by the shop, or approved by the admin).
+/// RejectedByAdmin : the admin turned it down (final).
+/// Withdrawn       : the buyer cancelled the request.</summary>
+public enum RefundRequestStatus { PendingVendor, PendingAdmin, Refunded, RejectedByAdmin, Withdrawn }
 
 public enum PaymentStatus { Pending, Succeeded, Failed, Refunded }
 

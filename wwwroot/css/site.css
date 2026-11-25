@@ -171,3 +171,18 @@ body { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
 .sku-table td:nth-child(3), .sku-table td:nth-child(4) { min-width:110px; }
 .sku-table input:not([type=checkbox]) { min-width:0; }
 .sku-table input[list] { padding-right:.4rem; }
+
+/* ───── refunds ───── */
+.badge.rf-pendingvendor { background:rgba(243,156,18,.18); color:#f5b945; }
+.badge.rf-pendingadmin  { background:rgba(52,152,219,.18); color:#6ab7e8; }
+.badge.rf-refunded      { background:rgba(46,204,113,.18); color:#5ddb8c; }
+.badge.rf-rejectedbyadmin { background:rgba(231,76,60,.18); color:#e97c6d; }
+.badge.rf-withdrawn     { background:rgba(136,136,136,.18); color:#aaa; }
+.badge.st-refunded      { background:rgba(155,89,182,.2); color:#c39bd3; }
+.photo-grid { display:flex; flex-wrap:wrap; gap:.6rem; }
+.photo-grid img { width:110px; height:110px; object-fit:cover; border-radius:8px; border:1px solid var(--border); background:var(--bg3); display:block; }
+.photo-grid a:hover img { border-color:var(--gold); }
+.timeline { list-style:none; padding:0; margin:0; }
+.timeline li { display:flex; gap:.75rem; padding:.55rem 0; border-bottom:1px solid var(--border); }
+.timeline li:last-child { border-bottom:0; }
+.tl-icon { width:1.6rem; text-align:center; }

@@ -24,6 +24,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
     public DbSet<UserSecurityToken> UserSecurityTokens => Set<UserSecurityToken>();
     public DbSet<UserAddress> UserAddresses => Set<UserAddress>();
+    public DbSet<RefundRequest> RefundRequests => Set<RefundRequest>();
+    public DbSet<RefundPhoto> RefundPhotos => Set<RefundPhoto>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder cb)
     {
@@ -172,6 +174,18 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         {
             e.HasIndex(a => new { a.UserId, a.IsDefault });
             e.HasOne(a => a.User).WithMany(u => u.Addresses).HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ── Refunds ──
+        b.Entity<RefundRequest>(e =>
+        {
+            e.HasIndex(r => r.VendorOrderId).IsUnique();   // one request per shop order
+            e.HasIndex(r => r.Status);
+            e.HasOne(r => r.VendorOrder).WithOne(v => v.RefundRequest).HasForeignKey<RefundRequest>(r => r.VendorOrderId);
+            e.HasOne(r => r.Buyer).WithMany().HasForeignKey(r => r.BuyerId);
+            e.HasOne(r => r.DecidedByAdmin).WithMany().HasForeignKey(r => r.DecidedByAdminId);
+            e.HasMany(r => r.Photos).WithOne(p => p.RefundRequest).HasForeignKey(p => p.RefundRequestId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }
