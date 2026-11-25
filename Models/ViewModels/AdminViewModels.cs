@@ -53,6 +53,8 @@ public class AdminDashboardViewModel
     public decimal GrossSales { get; set; }
     public decimal PlatformDiscountSpent { get; set; }
     public int ActivePlatformPromotions { get; set; }
+    public int RefundsToReview { get; set; }
+    public decimal RefundedTotal { get; set; }
 
     public List<DayStat> Days { get; set; } = new();
     public List<AdminOrderRowViewModel> RecentOrders { get; set; } = new();

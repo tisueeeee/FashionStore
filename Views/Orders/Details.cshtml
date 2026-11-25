@@ -1,5 +1,6 @@
 @model Order
 @inject ILocalTime Time
+@inject IRefundWorkflow Refunds
 @{
   ViewData["Title"] = "Order " + Model.OrderNumber;
   var paid = Model.Payments.Where(x => x.Status == PaymentStatus.Succeeded).OrderByDescending(x => x.Id).FirstOrDefault();
@@ -21,7 +22,7 @@
       default: <span class="badge badge-secondary">Cancelled</span> break;
     }
   </h2>
-  @if (Model.Status == OrderStatus.Paid)
+  @if (Model.Status == OrderStatus.Paid || (Model.Status == OrderStatus.Refunded && Model.PaidAt.HasValue))
   {
     <a asp-action="Receipt" asp-route-id="@Model.Id" class="btn btn-primary btn-sm">🧾 View e-receipt</a>
   }
@@ -72,13 +73,41 @@ else if (Model.Status == OrderStatus.Refunded)
 
     @if (Model.Status == OrderStatus.Paid)
     {
+      if (vo.Status == FulfillmentStatus.Refunded)
+      {
+        <div class="alert alert-info">This part of your order was refunded.</div>
+      }
+      else
+      {
       <div class="checkout-steps">
         <div class="step @s1">① Order placed</div>
         <div class="step @s2">② Shipped@(vo.ShippedAt.HasValue ? " · " + Time.ToLocal(vo.ShippedAt.Value).ToString("dd MMM") : "")</div>
         <div class="step @s3">③ Delivered@(vo.DeliveredAt.HasValue ? " · " + Time.ToLocal(vo.DeliveredAt.Value).ToString("dd MMM") : "")</div>
       </div>
+      }
       @if (!string.IsNullOrEmpty(vo.TrackingNumber)) { <p>Tracking number: <strong class="text-gold">@vo.TrackingNumber</strong></p> }
       else if (vo.Status == FulfillmentStatus.Pending) { <p class="hint">The shop is preparing your parcel.</p> }
+    }
+
+    @if (Model.Status == OrderStatus.Paid)
+    {
+      if (vo.RefundRequest != null)
+      {
+        <p>Refund request: <span class="badge rf-@(vo.RefundRequest.Status.ToString().ToLower())">@TextFormat.RefundLabel(vo.RefundRequest.Status)</span>
+          <a asp-controller="Refunds" asp-action="Details" asp-route-id="@vo.RefundRequest.Id" class="text-gold">View</a></p>
+      }
+      else
+      {
+        var (canRefund, whyNot) = Refunds.CanRequest(Model, vo, DateTime.UtcNow);
+        if (canRefund)
+        {
+          <p><a asp-controller="Refunds" asp-action="New" asp-route-vendorOrderId="@vo.Id" class="btn btn-outline btn-sm">Request a refund</a></p>
+        }
+        else if (vo.Status == FulfillmentStatus.Pending)
+        {
+          <p class="hint">You can ask for a refund once the shop has shipped this order.</p>
+        }
+      }
     }
 
     @foreach (var i in vo.Items)

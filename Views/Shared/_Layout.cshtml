@@ -34,6 +34,7 @@
           <div class="nav-dropdown-menu">
             <a asp-controller="Account" asp-action="Profile">My Profile</a>
             <a asp-controller="Orders" asp-action="Index">My Orders</a>
+            <a asp-controller="Refunds" asp-action="Index">My Refunds</a>
             @if (User.IsInRole(Roles.Vendor))
             {
               <a asp-controller="Vendor" asp-action="Index">My Shop</a>

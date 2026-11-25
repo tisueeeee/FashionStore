@@ -8,6 +8,7 @@
 <div class="stats">
   <div class="stat"><div class="num">@Model.ProductCount</div><div class="lbl">Products</div></div>
   <div class="stat @(Model.PendingShipmentCount > 0 ? "warn" : "")"><div class="num">@Model.PendingShipmentCount</div><div class="lbl">Orders to ship</div></div>
+  <div class="stat @(Model.RefundsToAnswer > 0 ? "warn" : "")"><a asp-controller="VendorRefunds" asp-action="Index" style="color:inherit"><div class="num">@Model.RefundsToAnswer</div><div class="lbl">Refund requests to answer</div></a></div>
   <div class="stat"><div class="num">@Model.ShippedCount</div><div class="lbl">Shipped, not delivered</div></div>
   <div class="stat @(Model.OutOfStockCount > 0 ? "warn" : "")"><div class="num">@Model.OutOfStockCount</div><div class="lbl">Variants sold out</div></div>
   <div class="stat"><div class="num">@Model.LowStockCount</div><div class="lbl">Low stock (&le; @Model.LowStockThreshold)</div></div>

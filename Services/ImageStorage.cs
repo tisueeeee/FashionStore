@@ -10,7 +10,7 @@ public interface IImageStorage
 public class ImageStorage : IImageStorage
 {
     private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
-    private static readonly string[] AllowedFolders = ["products", "logos", "avatars"];
+    private static readonly string[] AllowedFolders = ["products", "logos", "avatars", "refunds"];
     private const long MaxBytes = 15 * 1024 * 1024;
     private const string UrlPrefix = "/uploads/";
 

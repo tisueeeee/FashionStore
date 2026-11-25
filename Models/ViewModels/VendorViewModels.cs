@@ -24,6 +24,7 @@ public class VendorDashboardViewModel
     public int OutOfStockCount { get; set; }
     public int LowStockCount { get; set; }
     public int PendingShipmentCount { get; set; }
+    public int RefundsToAnswer { get; set; }
     public int ShippedCount { get; set; }
     public int ActivePromotions { get; set; }
     public decimal Revenue { get; set; }

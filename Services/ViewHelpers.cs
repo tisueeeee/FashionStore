@@ -1,3 +1,5 @@
+using FashionStore.Models.Enums;
+
 namespace FashionStore.Services;
 
 public static class Money
@@ -28,5 +30,20 @@ public static class TextFormat
         if (string.IsNullOrEmpty(pascal)) return "";
         var spaced = System.Text.RegularExpressions.Regex.Replace(pascal, "(?<!^)([A-Z])", " $1");
         return char.ToUpperInvariant(spaced[0]) + spaced[1..].ToLowerInvariant();
+    }
+
+    public static string RefundLabel(RefundRequestStatus status) => status switch
+    {
+        RefundRequestStatus.PendingVendor => "Waiting for the shop",
+        RefundRequestStatus.PendingAdmin => "Admin review",
+        RefundRequestStatus.Refunded => "Refunded",
+        RefundRequestStatus.RejectedByAdmin => "Rejected",
+        _ => "Withdrawn"
+    };
+
+    public static string Shorten(string? text, int max)
+    {
+        var t = (text ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+        return t.Length <= max ? t : t[..(max - 1)] + "…";
     }
 }

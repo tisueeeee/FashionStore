@@ -37,6 +37,10 @@ public interface IPaymentService
     Task CancelPendingAsync(int? buyerId, int? orderId);
 
     Task HandleWebhookEventAsync(Event stripeEvent);
+
+    /// <summary>Gives back part of what an order paid (one shop's share). Safe to repeat with the same key:
+    /// Stripe returns the same refund instead of paying twice. Returns the Stripe refund id.</summary>
+    Task<(string? RefundId, string? Error)> RefundAmountAsync(int orderId, decimal amount, string idempotencyKey, string note);
 }
 
 public class PaymentService : IPaymentService
@@ -309,6 +313,35 @@ public class PaymentService : IPaymentService
         if (string.IsNullOrEmpty(sessionId) || !IsConfigured) return;
         try { await new SessionService().ExpireAsync(sessionId); }
         catch (Exception) { /* already completed or expired - nothing to close */ }
+    }
+
+    public async Task<(string? RefundId, string? Error)> RefundAmountAsync(int orderId, decimal amount, string idempotencyKey, string note)
+    {
+        var payment = await _db.Payments.AsNoTracking()
+            .Where(p => p.OrderId == orderId && p.Status == PaymentStatus.Succeeded)
+            .OrderByDescending(p => p.Id).FirstOrDefaultAsync();
+        if (payment == null) return (null, "No successful payment was found for this order.");
+
+        // nothing was charged to a card (100% discount), so there is nothing to give back
+        if (amount <= 0 || string.IsNullOrEmpty(payment.StripePaymentIntentId)) return ("none", null);
+        if (!IsConfigured) return (null, "Online payment is not set up (the Stripe key is missing).");
+
+        try
+        {
+            var refund = await new RefundService().CreateAsync(new RefundCreateOptions
+            {
+                PaymentIntent = payment.StripePaymentIntentId,
+                Amount = (long)Math.Round(amount * 100m, MidpointRounding.AwayFromZero),
+                Reason = "requested_by_customer",
+                Metadata = new Dictionary<string, string> { ["order_id"] = orderId.ToString(), ["note"] = note }
+            }, new RequestOptions { IdempotencyKey = idempotencyKey });
+            return (refund.Id, null);
+        }
+        catch (StripeException ex)
+        {
+            _logger.LogError(ex, "Stripe refund failed for order {OrderId}", orderId);
+            return (null, "Stripe could not refund this payment: " + (ex.StripeError?.Message ?? ex.Message));
+        }
     }
 
     // ───────────────────────── webhook ─────────────────────────

@@ -320,6 +320,9 @@ namespace FashionStore.Migrations
                     b.Property<int?>("PlatformPromotionId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ReservationExpiresAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ShippingAddress")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -356,6 +359,8 @@ namespace FashionStore.Migrations
                     b.HasIndex("PlatformPromotionId");
 
                     b.HasIndex("BuyerId", "CreatedAt");
+
+                    b.HasIndex("Status", "ReservationExpiresAt");
 
                     b.ToTable("Orders");
                 });
@@ -565,6 +570,9 @@ namespace FashionStore.Migrations
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
+                    b.Property<int>("ReservedQuantity")
+                        .HasColumnType("int");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -597,6 +605,8 @@ namespace FashionStore.Migrations
                     b.ToTable("ProductSkus", t =>
                         {
                             t.HasCheckConstraint("CK_ProductSkus_Price", "[Price] >= 0");
+
+                            t.HasCheckConstraint("CK_ProductSkus_ReservedStock", "[ReservedQuantity] >= 0 AND [ReservedQuantity] <= [StockQuantity]");
 
                             t.HasCheckConstraint("CK_ProductSkus_Stock", "[StockQuantity] >= 0");
                         });
@@ -682,6 +692,107 @@ namespace FashionStore.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FashionStore.Models.Entities.RefundPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ImagePath")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("RefundRequestId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RefundRequestId");
+
+                    b.ToTable("RefundPhotos");
+                });
+
+            modelBuilder.Entity("FashionStore.Models.Entities.RefundRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AdminDecidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AdminNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("BuyerId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DecidedByAdminId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("RefundedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("RestockItems")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("StripeRefundId")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("VendorOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("VendorRespondedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VendorResponse")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuyerId");
+
+                    b.HasIndex("DecidedByAdminId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("VendorOrderId")
+                        .IsUnique();
+
+                    b.ToTable("RefundRequests");
+                });
+
             modelBuilder.Entity("FashionStore.Models.Entities.Review", b =>
                 {
                     b.Property<int>("Id")
@@ -717,6 +828,139 @@ namespace FashionStore.Migrations
                         {
                             t.HasCheckConstraint("CK_Reviews_Rating", "[Rating] BETWEEN 1 AND 5");
                         });
+                });
+
+            modelBuilder.Entity("FashionStore.Models.Entities.UserAddress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AddressLine1")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("AddressLine2")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PostalCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("RecipientName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "IsDefault");
+
+                    b.ToTable("UserAddresses");
+                });
+
+            modelBuilder.Entity("FashionStore.Models.Entities.UserSecurityToken", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MaxAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Purpose")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("TokenType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "TokenType", "ExpiresAt", "IsRevoked");
+
+                    b.ToTable("UserSecurityTokens");
                 });
 
             modelBuilder.Entity("FashionStore.Models.Entities.Vendor", b =>
@@ -1078,6 +1322,43 @@ namespace FashionStore.Migrations
                     b.Navigation("Vendor");
                 });
 
+            modelBuilder.Entity("FashionStore.Models.Entities.RefundPhoto", b =>
+                {
+                    b.HasOne("FashionStore.Models.Entities.RefundRequest", "RefundRequest")
+                        .WithMany("Photos")
+                        .HasForeignKey("RefundRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RefundRequest");
+                });
+
+            modelBuilder.Entity("FashionStore.Models.Entities.RefundRequest", b =>
+                {
+                    b.HasOne("FashionStore.Models.Entities.ApplicationUser", "Buyer")
+                        .WithMany()
+                        .HasForeignKey("BuyerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FashionStore.Models.Entities.ApplicationUser", "DecidedByAdmin")
+                        .WithMany()
+                        .HasForeignKey("DecidedByAdminId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FashionStore.Models.Entities.VendorOrder", "VendorOrder")
+                        .WithOne("RefundRequest")
+                        .HasForeignKey("FashionStore.Models.Entities.RefundRequest", "VendorOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Buyer");
+
+                    b.Navigation("DecidedByAdmin");
+
+                    b.Navigation("VendorOrder");
+                });
+
             modelBuilder.Entity("FashionStore.Models.Entities.Review", b =>
                 {
                     b.HasOne("FashionStore.Models.Entities.Product", "Product")
@@ -1093,6 +1374,28 @@ namespace FashionStore.Migrations
                         .IsRequired();
 
                     b.Navigation("Product");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FashionStore.Models.Entities.UserAddress", b =>
+                {
+                    b.HasOne("FashionStore.Models.Entities.ApplicationUser", "User")
+                        .WithMany("Addresses")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FashionStore.Models.Entities.UserSecurityToken", b =>
+                {
+                    b.HasOne("FashionStore.Models.Entities.ApplicationUser", "User")
+                        .WithMany("SecurityTokens")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });
@@ -1187,11 +1490,15 @@ namespace FashionStore.Migrations
 
             modelBuilder.Entity("FashionStore.Models.Entities.ApplicationUser", b =>
                 {
+                    b.Navigation("Addresses");
+
                     b.Navigation("Cart");
 
                     b.Navigation("Orders");
 
                     b.Navigation("Reviews");
+
+                    b.Navigation("SecurityTokens");
 
                     b.Navigation("Vendor");
                 });
@@ -1220,6 +1527,11 @@ namespace FashionStore.Migrations
                     b.Navigation("Skus");
                 });
 
+            modelBuilder.Entity("FashionStore.Models.Entities.RefundRequest", b =>
+                {
+                    b.Navigation("Photos");
+                });
+
             modelBuilder.Entity("FashionStore.Models.Entities.Vendor", b =>
                 {
                     b.Navigation("Products");
@@ -1232,6 +1544,8 @@ namespace FashionStore.Migrations
             modelBuilder.Entity("FashionStore.Models.Entities.VendorOrder", b =>
                 {
                     b.Navigation("Items");
+
+                    b.Navigation("RefundRequest");
                 });
 #pragma warning restore 612, 618
         }
