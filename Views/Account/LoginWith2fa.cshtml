@@ -1,0 +1,32 @@
+@model LoginWith2faViewModel
+@{ ViewData["Title"] = "Two-Factor Verification"; }
+<div class="card narrow" style="max-width:480px">
+  <h1>Two-Factor Verification</h1>
+  <p class="hint">A 6-digit verification code has been sent to your email. Please enter the code below to complete your login.</p>
+
+  <form asp-action="LoginWith2fa" method="post" class="mt-2">
+    <div asp-validation-summary="ModelOnly" class="text-error"></div>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <input type="hidden" asp-for="RememberMe" />
+
+    <label asp-for="Code"></label>
+    <input asp-for="Code" maxlength="6" inputmode="numeric" placeholder="123456" style="font-size:1.4em;letter-spacing:4px;text-align:center" autofocus autocomplete="one-time-code" />
+    <span asp-validation-for="Code" class="field-error"></span>
+
+    <button type="submit" class="btn btn-primary btn-block mt-2">Verify and Log In</button>
+  </form>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.2rem;font-size:0.9em">
+    <form asp-action="Resend2faCode" method="post" style="display:inline">
+      <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+      <input type="hidden" name="rememberMe" value="@Model.RememberMe.ToString().ToLower()" />
+      <button type="submit" class="link" style="color:var(--gold, #d4af37)">Resend code</button>
+    </form>
+    <a asp-action="LoginWithRecoveryCode" asp-route-returnUrl="@Model.ReturnUrl" asp-route-rememberMe="@Model.RememberMe" class="text-muted">Use recovery code</a>
+  </div>
+
+  <p class="mt-2 text-center" style="font-size:0.85em">
+    <a asp-action="Login" class="text-muted">&larr; Back to login</a>
+  </p>
+</div>
+

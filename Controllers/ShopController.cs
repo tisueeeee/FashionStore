@@ -105,7 +105,7 @@ public class ShopController : Controller
         var skus = await _db.ProductSkus.AsNoTracking()
             .Where(s => s.ProductId == id && s.IsActive)
             .OrderBy(s => s.Color).ThenBy(s => s.Size)
-            .Select(s => new SkuOptionViewModel { Id = s.Id, Size = s.Size, Color = s.Color, Price = s.Price, Stock = s.StockQuantity })
+            .Select(s => new SkuOptionViewModel { Id = s.Id, Size = s.Size, Color = s.Color, Price = s.Price, Stock = Math.Max(0, s.StockQuantity - s.ReservedQuantity) })
             .ToListAsync();
 
         var reviews = await _db.Reviews.AsNoTracking().Where(r => r.ProductId == id)

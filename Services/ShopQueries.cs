@@ -23,7 +23,7 @@ public static class ShopQueries
             Brand = p.Vendor.BrandName,
             MinPrice = p.Skus.Where(s => s.IsActive).Min(s => (decimal?)s.Price),
             MaxPrice = p.Skus.Where(s => s.IsActive).Max(s => (decimal?)s.Price),
-            InStock = p.Skus.Any(s => s.IsActive && s.StockQuantity > 0),
+            InStock = p.Skus.Any(s => s.IsActive && (s.StockQuantity - s.ReservedQuantity) > 0),
             AvgRating = p.Reviews.Average(r => (double?)r.Rating),
             ReviewCount = p.Reviews.Count()
         });

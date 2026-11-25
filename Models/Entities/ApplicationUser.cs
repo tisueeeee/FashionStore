@@ -18,6 +18,8 @@ public class ApplicationUser : IdentityUser<int>
     public Cart? Cart { get; set; }
     public ICollection<Order> Orders { get; set; } = new List<Order>();
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
+    public ICollection<UserSecurityToken> SecurityTokens { get; set; } = new List<UserSecurityToken>();
+    public ICollection<UserAddress> Addresses { get; set; } = new List<UserAddress>();
 }
 
 public class ApplicationRole : IdentityRole<int>

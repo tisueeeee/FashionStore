@@ -65,14 +65,19 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(o =>
 {
-    o.IdleTimeout = TimeSpan.FromHours(2);
+    o.IdleTimeout = TimeSpan.FromMinutes(30); // 30-minute idle window reduces exposure of abandoned sessions
+    o.Cookie.Name = builder.Environment.IsDevelopment() ? ".FashionStore.Session" : "__Host-FashionStore.Session";
     o.Cookie.HttpOnly = true;
     o.Cookie.IsEssential = true;
+    o.Cookie.SameSite = SameSiteMode.Lax;
+    o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 });
+builder.Services.AddScoped<ISecurityTokenService, SecurityTokenService>();
 builder.Services.AddScoped<IVendorOnboardingService, VendorOnboardingService>();
 builder.Services.AddScoped<IAppEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IImageStorage, ImageStorage>();
 builder.Services.AddSingleton<ILocalTime, LocalTime>();
+builder.Services.AddHostedService<StockReservationCleanupService>();
 
 // CSRF protection on every POST (the Stripe webhook in step 5 will opt out explicitly).
 builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));

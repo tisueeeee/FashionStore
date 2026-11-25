@@ -1,0 +1,34 @@
+@model ShowRecoveryCodesViewModel
+@{ ViewData["Title"] = "Your Backup Recovery Codes"; }
+<div class="card narrow" style="max-width:560px">
+  <h1>Backup Recovery Codes</h1>
+  <div class="alert alert-warning mt-1" style="background:#fff3cd;color:#856404;border:1px solid #ffeeba;padding:1rem;border-radius:6px">
+    <strong>Important:</strong> Put these codes in a safe place. If you ever lose access to your email, a recovery code is the only way you can sign back into your account. Each code can only be used once.
+  </div>
+
+  <div class="card plain mt-2" style="background:var(--bg-card, #1e1e24);padding:1.2rem;border-radius:8px">
+    <div id="recoveryCodesGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;font-family:monospace;font-size:1.15em;letter-spacing:1px;text-align:center">
+      @foreach (var code in Model.RecoveryCodes)
+      {
+        <div style="background:rgba(255,255,255,0.06);padding:0.5rem;border-radius:4px;border:1px solid rgba(255,255,255,0.1)">
+          @code
+        </div>
+      }
+    </div>
+  </div>
+
+  <div style="display:flex;gap:0.8rem;margin-top:1.2rem">
+    <button type="button" class="btn btn-outline btn-sm" onclick="copyCodes()">Copy all codes</button>
+    <a asp-action="ManageMfa" class="btn btn-primary btn-sm">I have saved my codes &rarr;</a>
+  </div>
+</div>
+
+<script>
+  function copyCodes() {
+    var codes = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RecoveryCodes));
+    navigator.clipboard.writeText(codes.join('\n')).then(function() {
+      alert('Recovery codes copied to clipboard!');
+    });
+  }
+</script>
+

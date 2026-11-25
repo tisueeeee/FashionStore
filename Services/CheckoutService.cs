@@ -64,6 +64,45 @@ public class CheckoutService : ICheckoutService
         // a fresh order replaces any earlier unpaid attempt
         await _payments.CancelPendingAsync(userId, null);
 
+        var needed = cart.Groups.SelectMany(g => g.Lines)
+            .GroupBy(l => l.SkuId)
+            .Select(g => new { SkuId = g.Key, Qty = g.Sum(x => x.Quantity) })
+            .ToList();
+
+        // Atomically reserve inventory for 15 minutes before creating the order and opening Stripe
+        const int reservationMinutes = 15;
+        var expiresAt = DateTime.UtcNow.AddMinutes(reservationMinutes);
+
+        var reservedSkus = new List<(int SkuId, int Qty)>();
+        var reservationFailed = false;
+
+        foreach (var item in needed)
+        {
+            var skuId = item.SkuId;
+            var qty = item.Qty;
+            var rows = await _db.ProductSkus
+                .Where(s => s.Id == skuId && (s.StockQuantity - s.ReservedQuantity) >= qty)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.ReservedQuantity, x => x.ReservedQuantity + qty));
+
+            if (rows == 0)
+            {
+                reservationFailed = true;
+                break;
+            }
+            reservedSkus.Add((skuId, qty));
+        }
+
+        if (reservationFailed)
+        {
+            foreach (var (skuId, qty) in reservedSkus)
+            {
+                await _db.ProductSkus
+                    .Where(s => s.Id == skuId && s.ReservedQuantity >= qty)
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.ReservedQuantity, x => x.ReservedQuantity - qty));
+            }
+            return (null, "An item in your cart was just reserved or purchased by another customer. Please review your cart.");
+        }
+
         var pricing = preview.Pricing;
         for (var attempt = 0; attempt < 3; attempt++)
         {
@@ -81,7 +120,8 @@ public class CheckoutService : ICheckoutService
                 GrandTotal = pricing.GrandTotal,
                 PlatformPromotionId = pricing.PlatformPromo?.Id,
                 PlatformDiscount = pricing.PlatformDiscount,
-                Status = OrderStatus.PendingPayment
+                Status = OrderStatus.PendingPayment,
+                ReservationExpiresAt = expiresAt
             };
 
             foreach (var g in pricing.Groups)
@@ -122,6 +162,15 @@ public class CheckoutService : ICheckoutService
                 // most likely a duplicate order number: try again with a new one
             }
         }
+
+        // Release reservation if order creation failed completely
+        foreach (var (skuId, qty) in reservedSkus)
+        {
+            await _db.ProductSkus
+                .Where(s => s.Id == skuId && s.ReservedQuantity >= qty)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.ReservedQuantity, x => x.ReservedQuantity - qty));
+        }
+
         return (null, "Could not create your order. Please try again.");
     }
 

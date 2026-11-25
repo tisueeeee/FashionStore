@@ -58,6 +58,13 @@ public class ProductSku
     [Required, MaxLength(40)] public string Color { get; set; } = "";
     public decimal Price { get; set; }
     public int StockQuantity { get; set; }
+    /// <summary>Active temporary reservations held for customers during Stripe checkout.</summary>
+    public int ReservedQuantity { get; set; } = 0;
+
+    /// <summary>Actual unreserved stock available for new customers to buy.</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public int AvailableStock => Math.Max(0, StockQuantity - ReservedQuantity);
+
     public bool IsActive { get; set; } = true;
 
     /// <summary>Optimistic concurrency token - prevents two buyers taking the last item.</summary>

@@ -39,16 +39,18 @@ public class CartController : Controller
             return Back("That item is no longer available.", false, sku?.ProductId);
         if (sku.Product.Vendor.UserId == UserId)
             return Back("This is your own product, so you can't buy it.", false, sku.ProductId);
-        if (sku.StockQuantity <= 0)
-            return Back("Sorry, this item is sold out.", false, sku.ProductId);
+
+        var available = Math.Max(0, sku.StockQuantity - sku.ReservedQuantity);
+        if (available <= 0)
+            return Back("Sorry, this item is sold out or currently reserved.", false, sku.ProductId);
 
         quantity = Math.Clamp(quantity, 1, 100000);
         var cart = await _cart.GetOrCreateAsync(UserId);
         var item = cart.Items.FirstOrDefault(i => i.SkuId == skuId);
 
         var wanted = (item?.Quantity ?? 0) + quantity;
-        var clamped = wanted > sku.StockQuantity;
-        var finalQty = Math.Min(wanted, sku.StockQuantity);
+        var clamped = wanted > available;
+        var finalQty = Math.Min(wanted, available);
 
         if (item == null) cart.Items.Add(new CartItem { SkuId = skuId, Quantity = finalQty });
         else item.Quantity = finalQty;
@@ -58,7 +60,7 @@ public class CartController : Controller
         catch (DbUpdateException) { return Back("Could not add the item. Please try again.", false, sku.ProductId); }
 
         TempData[clamped ? "Error" : "Success"] = clamped
-            ? $"Only {sku.StockQuantity} in stock - your cart now holds {finalQty}."
+            ? $"Only {available} available - your cart now holds {finalQty}."
             : $"\"{sku.Product.Name}\" was added to your cart.";
         return RedirectToAction(nameof(Index));
     }
@@ -70,21 +72,22 @@ public class CartController : Controller
             .FirstOrDefaultAsync(i => i.Id == itemId && i.Cart.UserId == UserId);
         if (item == null) return RedirectToAction(nameof(Index));
 
+        var available = Math.Max(0, item.Sku.StockQuantity - item.Sku.ReservedQuantity);
         if (quantity <= 0)
         {
             _db.CartItems.Remove(item);
         }
-        else if (item.Sku.StockQuantity <= 0)
+        else if (available <= 0)
         {
-            TempData["Error"] = "That item is sold out - please remove it.";
+            TempData["Error"] = "That item is currently sold out or reserved - please remove it.";
             return RedirectToAction(nameof(Index));
         }
         else
         {
-            if (quantity > item.Sku.StockQuantity)
+            if (quantity > available)
             {
-                quantity = item.Sku.StockQuantity;
-                TempData["Error"] = $"Only {quantity} in stock.";
+                quantity = available;
+                TempData["Error"] = $"Only {available} available.";
             }
             item.Quantity = quantity;
         }

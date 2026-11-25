@@ -47,6 +47,8 @@ public class Order
     public decimal PlatformDiscount { get; set; }    // paid by the platform, not by vendors
 
     public OrderStatus Status { get; set; } = OrderStatus.PendingPayment;
+    /// <summary>Timestamp until which inventory is temporarily held exclusively for this order.</summary>
+    public DateTime? ReservationExpiresAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? PaidAt { get; set; }
 

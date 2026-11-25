@@ -123,3 +123,54 @@ public class ChangePasswordViewModel
     [DataType(DataType.Password), Compare(nameof(NewPassword), ErrorMessage = "Passwords do not match."), Display(Name = "Confirm new password")]
     public string ConfirmPassword { get; set; } = "";
 }
+
+// ───── Two-Factor Authentication (MFA) ─────
+public class ManageMfaViewModel
+{
+    public bool IsMfaEnabled { get; set; }
+    public string Email { get; set; } = "";
+    public int ActiveRecoveryCodesCount { get; set; }
+}
+
+public class EnableMfaViewModel
+{
+    [Required, StringLength(6, MinimumLength = 6, ErrorMessage = "Verification code must be exactly 6 digits.")]
+    [RegularExpression(@"^\d{6}$", ErrorMessage = "Verification code must be 6 numeric digits.")]
+    [Display(Name = "6-Digit Verification Code")]
+    public string Code { get; set; } = "";
+}
+
+public class DisableMfaViewModel
+{
+    [Required, DataType(DataType.Password), Display(Name = "Current password")]
+    public string Password { get; set; } = "";
+}
+
+public class ShowRecoveryCodesViewModel
+{
+    public List<string> RecoveryCodes { get; set; } = new();
+}
+
+public class LoginWith2faViewModel
+{
+    [Required, StringLength(6, MinimumLength = 6, ErrorMessage = "Verification code must be 6 digits.")]
+    [RegularExpression(@"^\d{6}$", ErrorMessage = "Verification code must be 6 numeric digits.")]
+    [Display(Name = "6-Digit Verification Code")]
+    public string Code { get; set; } = "";
+
+    [Display(Name = "Remember this device")]
+    public bool RememberMe { get; set; }
+
+    public string? ReturnUrl { get; set; }
+}
+
+public class LoginWithRecoveryCodeViewModel
+{
+    [Required, Display(Name = "Backup Recovery Code")]
+    public string RecoveryCode { get; set; } = "";
+
+    [Display(Name = "Remember this device")]
+    public bool RememberMe { get; set; }
+
+    public string? ReturnUrl { get; set; }
+}

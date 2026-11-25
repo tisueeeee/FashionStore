@@ -166,21 +166,26 @@ public class PaymentService : IPaymentService
         {
             // Only ONE caller can flip PendingPayment -> Paid, so stock is never taken twice.
             var flipped = await _db.Orders.Where(o => o.Id == orderId && o.Status == OrderStatus.PendingPayment)
-                .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrderStatus.Paid).SetProperty(o => o.PaidAt, now));
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(o => o.Status, OrderStatus.Paid)
+                    .SetProperty(o => o.PaidAt, now)
+                    .SetProperty(o => o.ReservationExpiresAt, (DateTime?)null));
             if (flipped == 0)
             {
                 await tx.RollbackAsync();
                 return FulfillResult.AlreadyPaid; // another request handled it a moment ago
             }
 
-            // Take the stock. The WHERE clause makes it impossible to go below zero.
+            // Take the stock and consume the reservation. The WHERE clause makes it impossible to go below zero.
             var outOfStock = false;
             foreach (var line in lines)
             {
                 var skuId = line.SkuId;
                 var qty = line.Qty;
                 var rows = await _db.ProductSkus.Where(s => s.Id == skuId && s.StockQuantity >= qty)
-                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.StockQuantity, x => x.StockQuantity - qty));
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(x => x.StockQuantity, x => x.StockQuantity - qty)
+                        .SetProperty(x => x.ReservedQuantity, x => x.ReservedQuantity >= qty ? x.ReservedQuantity - qty : 0));
                 if (rows == 0) { outOfStock = true; break; }
             }
             if (outOfStock)
@@ -255,8 +260,26 @@ public class PaymentService : IPaymentService
         {
             // atomic: if the customer paid in the meantime, the order is no longer pending and is left alone
             var rows = await _db.Orders.Where(o => o.Id == id && o.Status == OrderStatus.PendingPayment)
-                .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrderStatus.Cancelled));
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(o => o.Status, OrderStatus.Cancelled)
+                    .SetProperty(o => o.ReservationExpiresAt, (DateTime?)null));
             if (rows == 0) continue;
+
+            // Release any reserved inventory held for this order
+            var orderItems = await _db.OrderItems
+                .Where(i => i.VendorOrder.OrderId == id)
+                .GroupBy(i => i.SkuId)
+                .Select(g => new { SkuId = g.Key, Qty = g.Sum(i => i.Quantity) })
+                .ToListAsync();
+
+            foreach (var item in orderItems)
+            {
+                var skuId = item.SkuId;
+                var qty = item.Qty;
+                await _db.ProductSkus
+                    .Where(s => s.Id == skuId && s.ReservedQuantity > 0)
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.ReservedQuantity, x => x.ReservedQuantity >= qty ? x.ReservedQuantity - qty : 0));
+            }
 
             var sessions = await _db.Payments.Where(p => p.OrderId == id && p.Status == PaymentStatus.Pending)
                 .Select(p => p.StripeCheckoutSessionId).ToListAsync();
