@@ -18,10 +18,12 @@ builder.Services.Configure<StripeOptions>(builder.Configuration.GetSection(Strip
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.SectionName));
 builder.Services.Configure<RefundOptions>(builder.Configuration.GetSection(RefundOptions.SectionName));
+builder.Services.Configure<TurnstileOptions>(builder.Configuration.GetSection(TurnstileOptions.SectionName));
 
 builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(o =>
     {
         o.User.RequireUniqueEmail = true;
+        o.SignIn.RequireConfirmedEmail = true;
         o.Password.RequiredLength = 8;
         o.Password.RequireDigit = true;
         o.Password.RequireLowercase = true;
@@ -74,6 +76,7 @@ builder.Services.AddScoped<IVendorOnboardingService, VendorOnboardingService>();
 builder.Services.AddScoped<IAppEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IImageStorage, ImageStorage>();
 builder.Services.AddSingleton<ILocalTime, LocalTime>();
+builder.Services.AddHttpClient<ITurnstileService, TurnstileService>();
 builder.Services.AddHostedService<StockReservationCleanupService>();
 
 // CSRF protection on every POST (the Stripe webhook in step 5 will opt out explicitly).

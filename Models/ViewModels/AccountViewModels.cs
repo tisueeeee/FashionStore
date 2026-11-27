@@ -124,6 +124,21 @@ public class ChangePasswordViewModel
     public string ConfirmPassword { get; set; } = "";
 }
 
+public class ConfirmChangePasswordViewModel
+{
+    [Required(ErrorMessage = "Verification code is required."), StringLength(6, MinimumLength = 6, ErrorMessage = "Verification code must be exactly 6 digits.")]
+    [RegularExpression(@"^\d{6}$", ErrorMessage = "Verification code must be 6 numeric digits.")]
+    [Display(Name = "6-Digit Email Verification Code")]
+    public string Code { get; set; } = "";
+}
+
+public class ResendEmailConfirmationViewModel
+{
+    [Required, EmailAddress]
+    [Display(Name = "Account Email Address")]
+    public string Email { get; set; } = "";
+}
+
 // ───── Two-Factor Authentication (MFA) ─────
 public class ManageMfaViewModel
 {
