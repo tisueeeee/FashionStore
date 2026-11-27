@@ -75,9 +75,17 @@ but the webhook is what makes it reliable in real life.
 
 Test card: 4242 4242 4242 4242, any future expiry, any CVC.
 
-## Import the old PHP data (step 7)
+## Import the old PHP data 
 1. Start the app once (`dotnet run`) so the database and roles exist, then stop it.
 2. Open `LegacyImport/legacy_import.sql` in Visual Studio (File > Open), connect it to the `FashionStore`
    database in (localdb)\MSSQLLocalDB and run it. Running it twice is harmless.
 3. `LegacyImport/legacy_vendor_accounts.csv` holds the temporary password of each imported shop owner.
    Each owner can change it under Profile > Change my password. Delete the csv afterwards.
+
+## Vendor Account 
+Shop	         | Login email	                        | Temporary password
+Hype	         | hype@legacy.luxethread.local	      | SIlzI6MCqJRn
+Stone Island	| stone-island@legacy.luxethread.local	| B3Lk9xs0WE9f
+Balenciaga   	| balenciaga@legacy.luxethread.local	| Rl5JES9pah53
+STAUD         	| staud@legacy.luxethread.local	      | qAxaoNjCqp1Q
+DÔEN	         | doen@legacy.luxethread.local	      | Qg1Xp9b3iSix
