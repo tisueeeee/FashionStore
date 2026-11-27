@@ -1,5 +1,14 @@
 # FashionStore
 
+## Configuration
+Before running the application for local development, copy or rename `appsettings.Example.json` to `appsettings.json`:
+
+```bash
+# Rename or copy the example configuration file
+cp appsettings.Example.json appsettings.json
+```
+*(On Windows PowerShell: `Copy-Item appsettings.Example.json appsettings.json` or manually rename `appsettings.Example.json` to `appsettings.json`)*
+
 ## Run
 ```bash
 dotnet restore
