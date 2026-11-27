@@ -17,10 +17,11 @@ public class AccountController : Controller
     private readonly IActivityLogger _log;
     private readonly IImageStorage _images;
     private readonly ISecurityTokenService _securityTokens;
+    private readonly ITurnstileService _turnstile;
 
     public AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn,
         IVendorOnboardingService vendors, IAppEmailSender email, IActivityLogger log, IImageStorage images,
-        ISecurityTokenService securityTokens)
+        ISecurityTokenService securityTokens, ITurnstileService turnstile)
     {
         _images = images;
         _users = users;
@@ -29,6 +30,7 @@ public class AccountController : Controller
         _email = email;
         _log = log;
         _securityTokens = securityTokens;
+        _turnstile = turnstile;
     }
 
     // ───── Register ─────
@@ -38,6 +40,13 @@ public class AccountController : Controller
     [HttpPost]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
+        var turnstileToken = Request.Form["cf-turnstile-response"].FirstOrDefault();
+        if (!await _turnstile.VerifyTokenAsync(turnstileToken, HttpContext.Connection.RemoteIpAddress?.ToString()))
+        {
+            ModelState.AddModelError("", "Bot verification failed. Please complete the security check and try again.");
+            return View(model);
+        }
+
         if (model.RegisterAsVendor)
         {
             if (string.IsNullOrWhiteSpace(model.BrandName))
@@ -73,9 +82,82 @@ public class AccountController : Controller
                 TempData["Error"] = $"Your account was created, but the shop could not be set up: {error} You can try again from \"Become a vendor\".";
         }
 
-        await _signIn.SignInAsync(user, isPersistent: false);
-        TempData["Success"] = "Welcome to LuxeThread!";
-        return RedirectToAction("Index", "Home");
+        // Send Email Confirmation Token
+        var token = await _users.GenerateEmailConfirmationTokenAsync(user);
+        var confirmUrl = Url.Action(nameof(ConfirmEmail), "Account", new { userId = user.Id, token }, Request.Scheme);
+        await _email.SendAsync(user.Email!, "Confirm your LuxeThread account",
+            $"<p>Hi {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>" +
+            $"<p>Thank you for joining LuxeThread! Please confirm your email address to activate your account by clicking the link below:</p>" +
+            $"<p style='margin:1.5rem 0;'><a href=\"{confirmUrl}\" style='display:inline-block;padding:12px 24px;background:#c5a880;color:#111;text-decoration:none;border-radius:6px;font-weight:bold;'>Confirm My Email</a></p>" +
+            $"<p>If the button doesn't work, copy and paste this link into your browser:<br/><a href=\"{confirmUrl}\">{confirmUrl}</a></p>" +
+            $"<p>If you did not register for an account, please ignore this email.</p>");
+
+        return RedirectToAction(nameof(RegisterConfirmation), new { email = user.Email });
+    }
+
+    // ───── Email Confirmation ─────
+    [HttpGet]
+    public IActionResult RegisterConfirmation(string? email)
+    {
+        ViewBag.Email = email ?? "";
+        return View();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ConfirmEmail(int? userId, string? token)
+    {
+        if (userId == null || string.IsNullOrWhiteSpace(token))
+            return View(false);
+
+        var user = await _users.FindByIdAsync(userId.Value.ToString());
+        if (user == null) return View(false);
+
+        if (user.EmailConfirmed)
+        {
+            ViewBag.AlreadyConfirmed = true;
+            return View(true);
+        }
+
+        var result = await _users.ConfirmEmailAsync(user, token);
+        if (result.Succeeded)
+        {
+            await _log.LogAsync(user.Id, "EmailConfirmed", nameof(ApplicationUser), user.Id);
+            return View(true);
+        }
+
+        return View(false);
+    }
+
+    [HttpGet]
+    public IActionResult ResendEmailConfirmation(string? email = null) =>
+        View(new ResendEmailConfirmationViewModel { Email = email ?? "" });
+
+    [HttpPost]
+    public async Task<IActionResult> ResendEmailConfirmation(ResendEmailConfirmationViewModel model)
+    {
+        var turnstileToken = Request.Form["cf-turnstile-response"].FirstOrDefault();
+        if (!await _turnstile.VerifyTokenAsync(turnstileToken, HttpContext.Connection.RemoteIpAddress?.ToString()))
+        {
+            ModelState.AddModelError("", "Bot verification failed. Please complete the security check and try again.");
+            return View(model);
+        }
+
+        if (!ModelState.IsValid) return View(model);
+
+        var user = await _users.FindByEmailAsync(model.Email.Trim());
+        if (user != null && !user.EmailConfirmed)
+        {
+            var token = await _users.GenerateEmailConfirmationTokenAsync(user);
+            var confirmUrl = Url.Action(nameof(ConfirmEmail), "Account", new { userId = user.Id, token }, Request.Scheme);
+            await _email.SendAsync(user.Email!, "Confirm your LuxeThread account",
+                $"<p>Hi {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>" +
+                $"<p>Here is your confirmation link to activate your LuxeThread account:</p>" +
+                $"<p style='margin:1.5rem 0;'><a href=\"{confirmUrl}\" style='display:inline-block;padding:12px 24px;background:#c5a880;color:#111;text-decoration:none;border-radius:6px;font-weight:bold;'>Confirm My Email</a></p>" +
+                $"<p>If the button doesn't work, copy and paste this link into your browser:<br/><a href=\"{confirmUrl}\">{confirmUrl}</a></p>");
+        }
+
+        TempData["Success"] = "If an unconfirmed account exists with that email address, a new confirmation link was sent. Please check your inbox.";
+        return RedirectToAction(nameof(Login));
     }
 
     // ───── Login / Logout ─────
@@ -85,6 +167,13 @@ public class AccountController : Controller
     [HttpPost]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
+        var turnstileToken = Request.Form["cf-turnstile-response"].FirstOrDefault();
+        if (!await _turnstile.VerifyTokenAsync(turnstileToken, HttpContext.Connection.RemoteIpAddress?.ToString()))
+        {
+            ModelState.AddModelError("", "Bot verification failed. Please complete the security check and try again.");
+            return View(model);
+        }
+
         if (!ModelState.IsValid) return View(model);
 
         var user = await _users.FindByEmailAsync(model.Email.Trim());
@@ -93,6 +182,13 @@ public class AccountController : Controller
             if (!user.IsActive)
             {
                 ModelState.AddModelError("", "This account has been disabled. Please contact support.");
+                return View(model);
+            }
+
+            if (!user.EmailConfirmed)
+            {
+                ModelState.AddModelError("", "Your email address has not been confirmed yet. Please check your inbox for the confirmation email before logging in.");
+                ViewBag.UnconfirmedEmail = user.Email;
                 return View(model);
             }
 
@@ -405,6 +501,13 @@ public class AccountController : Controller
     [HttpPost]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
     {
+        var turnstileToken = Request.Form["cf-turnstile-response"].FirstOrDefault();
+        if (!await _turnstile.VerifyTokenAsync(turnstileToken, HttpContext.Connection.RemoteIpAddress?.ToString()))
+        {
+            ModelState.AddModelError("", "Bot verification failed. Please complete the security check and try again.");
+            return View(model);
+        }
+
         if (!ModelState.IsValid) return View(model);
 
         var user = await _users.FindByEmailAsync(model.Email.Trim());
@@ -514,7 +617,7 @@ public class AccountController : Controller
         return RedirectToAction(nameof(Profile));
     }
 
-    // ───── Change password ─────
+    // ───── Change password (with email verification) ─────
     [HttpGet, Authorize]
     public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
 
@@ -525,17 +628,129 @@ public class AccountController : Controller
         var user = await _users.GetUserAsync(User);
         if (user == null) return Challenge();
 
-        var result = await _users.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+        var isCorrect = await _users.CheckPasswordAsync(user, model.CurrentPassword);
+        if (!isCorrect)
+        {
+            ModelState.AddModelError(nameof(model.CurrentPassword), "Current password is incorrect.");
+            return View(model);
+        }
+
+        // Generate 6-digit email verification code for authorizing password change
+        var (otp, _) = await _securityTokens.GenerateTokenAsync(
+            user.Id,
+            SecurityTokenType.PasswordResetToken,
+            "ChangePassword",
+            TimeSpan.FromMinutes(10),
+            digitLength: 6,
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+            userAgent: Request.Headers.UserAgent.ToString());
+
+        HttpContext.Session.SetString("Pending_CurrentPassword", model.CurrentPassword);
+        HttpContext.Session.SetString("Pending_NewPassword", model.NewPassword);
+
+        await _email.SendAsync(user.Email!, "Authorize password change on LuxeThread",
+            $"<p>Hi {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>" +
+            $"<p>A request was submitted to change your LuxeThread account password.</p>" +
+            $"<p>Please enter the following 6-digit verification code to confirm this change:</p>" +
+            $"<p><strong style='font-size:1.5em;letter-spacing:3px;'>{otp}</strong></p>" +
+            $"<p>This code expires in 10 minutes. If you did not request this change, please ignore this email and check your account security.</p>");
+
+        return RedirectToAction(nameof(ConfirmChangePassword));
+    }
+
+    [HttpGet, Authorize]
+    public async Task<IActionResult> ConfirmChangePassword()
+    {
+        var pending = HttpContext.Session.GetString("Pending_NewPassword");
+        if (string.IsNullOrEmpty(pending))
+        {
+            TempData["Error"] = "Password change session expired. Please start over.";
+            return RedirectToAction(nameof(ChangePassword));
+        }
+
+        var user = await _users.GetUserAsync(User);
+        ViewBag.UserEmail = user?.Email ?? "";
+        return View(new ConfirmChangePasswordViewModel());
+    }
+
+    [HttpPost, Authorize]
+    public async Task<IActionResult> ConfirmChangePassword(ConfirmChangePasswordViewModel model)
+    {
+        var currentPwd = HttpContext.Session.GetString("Pending_CurrentPassword");
+        var newPwd = HttpContext.Session.GetString("Pending_NewPassword");
+        if (string.IsNullOrEmpty(currentPwd) || string.IsNullOrEmpty(newPwd))
+        {
+            TempData["Error"] = "Password change session expired. Please start over.";
+            return RedirectToAction(nameof(ChangePassword));
+        }
+
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        ViewBag.UserEmail = user.Email ?? "";
+
+        if (!ModelState.IsValid) return View(model);
+
+        var (ok, error) = await _securityTokens.ValidateAndConsumeTokenAsync(
+            user.Id, SecurityTokenType.PasswordResetToken, model.Code, "ChangePassword");
+
+        if (!ok)
+        {
+            ModelState.AddModelError(nameof(model.Code), error ?? "Invalid or expired verification code.");
+            return View(model);
+        }
+
+        var result = await _users.ChangePasswordAsync(user, currentPwd, newPwd);
+        HttpContext.Session.Remove("Pending_CurrentPassword");
+        HttpContext.Session.Remove("Pending_NewPassword");
+
         if (!result.Succeeded)
         {
             foreach (var e in result.Errors) ModelState.AddModelError("", e.Description);
             return View(model);
         }
 
-        await _signIn.RefreshSignInAsync(user); // keeps this browser logged in, other sessions are signed out
-        await _log.LogAsync(user.Id, "PasswordChanged", nameof(ApplicationUser), user.Id);
-        TempData["Success"] = "Your password was changed.";
+        await _signIn.RefreshSignInAsync(user);
+        await _log.LogAsync(user.Id, "PasswordChanged", nameof(ApplicationUser), user.Id, "Verified with email code");
+
+        await _email.SendAsync(user.Email!, "Your LuxeThread password was changed",
+            $"<p>Hi {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>" +
+            $"<p>This is a confirmation that your LuxeThread account password was successfully updated on {DateTime.UtcNow:dd MMM yyyy HH:mm} UTC.</p>" +
+            $"<p>If you did not perform this change, please contact support immediately.</p>");
+
+        TempData["Success"] = "Your password has been changed successfully!";
         return RedirectToAction(nameof(Profile));
+    }
+
+    [HttpPost, Authorize]
+    public async Task<IActionResult> ResendChangePasswordCode()
+    {
+        var pending = HttpContext.Session.GetString("Pending_NewPassword");
+        if (string.IsNullOrEmpty(pending))
+        {
+            TempData["Error"] = "Password change session expired. Please start over.";
+            return RedirectToAction(nameof(ChangePassword));
+        }
+
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return Challenge();
+
+        var (otp, _) = await _securityTokens.GenerateTokenAsync(
+            user.Id,
+            SecurityTokenType.PasswordResetToken,
+            "ChangePassword",
+            TimeSpan.FromMinutes(10),
+            digitLength: 6,
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString(),
+            userAgent: Request.Headers.UserAgent.ToString());
+
+        await _email.SendAsync(user.Email!, "Authorize password change on LuxeThread",
+            $"<p>Hi {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>" +
+            $"<p>Here is your new 6-digit verification code to confirm your password change:</p>" +
+            $"<p><strong style='font-size:1.5em;letter-spacing:3px;'>{otp}</strong></p>" +
+            $"<p>This code expires in 10 minutes.</p>");
+
+        TempData["Success"] = "A new verification code has been sent to your email.";
+        return RedirectToAction(nameof(ConfirmChangePassword));
     }
 
     // ───── Become a vendor (existing buyer opens a shop) ─────

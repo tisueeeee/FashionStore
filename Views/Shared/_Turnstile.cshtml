@@ -1,0 +1,6 @@
+@inject Microsoft.Extensions.Options.IOptions<FashionStore.Options.TurnstileOptions> TurnstileOpt
+@if (TurnstileOpt.Value.Enabled && !string.IsNullOrWhiteSpace(TurnstileOpt.Value.SiteKey))
+{
+    <div class="cf-turnstile my-3" data-sitekey="@TurnstileOpt.Value.SiteKey" data-theme="dark"></div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+}
