@@ -5,9 +5,14 @@
 </div>
 <p class="hint">Type the new quantity and press Save. Stock also goes down automatically each time a customer pays.</p>
 
+<form method="get" asp-action="Inventory" class="toolbar">
+    <input type="hidden" name="lowOnly" value="@Model.LowOnly.ToString().ToLower()" />
+    <input type="search" name="q" value="@Model.Search" placeholder="Search product, SKU or colour" />
+    <button type="submit" class="btn btn-outline btn-sm">Search</button>
+</form>
 <div class="tabs">
-  <a asp-action="Inventory" asp-route-lowOnly="false" class="@(Model.LowOnly ? "" : "on")">All variants</a>
-  <a asp-action="Inventory" asp-route-lowOnly="true" class="@(Model.LowOnly ? "on" : "")">Low / sold out (&le; @Model.Threshold)</a>
+    <a asp-action="Inventory" asp-route-lowOnly="false" asp-route-q="@Model.Search" class="@(Model.LowOnly ? "" : "on")">All variants</a>
+    <a asp-action="Inventory" asp-route-lowOnly="true" asp-route-q="@Model.Search" class="@(Model.LowOnly ? "on" : "")">Low / sold out (&le; @Model.Threshold)</a>
 </div>
 
 @if (Model.Rows.Count == 0)
@@ -30,6 +35,7 @@ else
           <form asp-action="UpdateStock" asp-route-skuId="@r.SkuId" method="post" class="inline">
             <input type="hidden" name="rowVersion" value="@r.RowVersion" />
             <input type="hidden" name="lowOnly" value="@Model.LowOnly.ToString().ToLower()" />
+                            <input type="hidden" name="q" value="@Model.Search" />
             <input type="number" name="quantity" min="0" max="100000" value="@r.Stock" class="num-input" />
             <button type="submit" class="btn btn-primary btn-sm">Save</button>
             @if (r.Stock == 0) { <span class="badge badge-danger">Sold out</span> }

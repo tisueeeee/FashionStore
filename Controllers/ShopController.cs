@@ -197,6 +197,28 @@ public class ShopController : Controller
         TempData["Success"] = "Thank you for your review!";
         return Redirect(back);
     }
+    // ───── delete my own review ─────
+    [Authorize]
+    [HttpPost("shop/{id:int}/review/delete")]
+    public async Task<IActionResult> DeleteReview(int id)
+    {
+        var uid = CurrentUserId!.Value;
+        var back = Url.Action(nameof(Details), new { id }) + "#reviews";
+
+        var deleted = await _db.Reviews
+            .Where(r => r.ProductId == id && r.UserId == uid)
+            .ExecuteDeleteAsync();
+
+        if (deleted == 0)
+        {
+            TempData["Error"] = "You have no review on this product.";
+            return Redirect(back);
+        }
+
+        await _log.LogAsync(uid, "ReviewDeleted", nameof(Product), id, null);
+        TempData["Success"] = "Your review was deleted.";
+        return Redirect(back);
+    }
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

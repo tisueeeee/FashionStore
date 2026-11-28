@@ -134,6 +134,13 @@
             </div>
             <button type="submit" class="btn btn-primary btn-sm">Submit Review</button>
           </form>
+                @if (Model.HasMyReview)
+                {
+                    <form method="post" asp-action="DeleteReview" asp-route-id="@Model.Id" class="mt-1"
+                          onsubmit="return confirm('Delete your review?')">
+                        <button type="submit" class="btn btn-outline btn-sm">Delete Review</button>
+                    </form>
+                }
         </div>
       </div>
       break;

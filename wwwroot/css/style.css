@@ -120,7 +120,7 @@ main        { flex: 1; }
   background: linear-gradient(135deg, var(--gold), var(--gold-dark));
   color: #000;
 }
-.btn-primary:hover { background: linear-gradient(135deg, var(--gold-light), var(--gold)); }
+.btn-primary:hover { background: linear-gradient(135deg, var(--gold-light), var(--gold));color:white; }
 .btn-outline {
   background: transparent; color: var(--gold);
   border: 2px solid var(--gold);
@@ -703,3 +703,33 @@ input[name=size] { display: none; }
 .footer-links { display: flex; gap: 1.5rem; font-size: .85rem; }
 .text-left { text-align: left; }
 .border-top-pad { border-top: 1px solid var(--border); padding-top: 1rem; }
+
+/* Variant  */
+.variant-tags {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+/* Clear Cart left, continue shopping right*/
+.cart-actions-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+}
+
+    .cart-actions-row form {
+        margin: 0;
+    }
+
+    .cart-actions-row .cart-continue-link {
+        margin: 0 !important;
+        display: inline-flex;
+    }
+.page-head + .hint {
+    display: block;
+    margin-top: -0.9rem;
+    margin-bottom: 1rem;
+}

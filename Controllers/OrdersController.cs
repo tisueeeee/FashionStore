@@ -26,9 +26,22 @@ public class OrdersController : Controller
     private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpGet("")]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? q)
     {
-        var rows = await _db.Orders.AsNoTracking().Where(o => o.BuyerId == UserId)
+        var query = _db.Orders.AsNoTracking().Where(o => o.BuyerId == UserId);
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            q = q.Trim();
+            query = query.Where(o =>
+                o.OrderNumber.Contains(q) ||
+                o.VendorOrders.Any(v =>
+                    v.Vendor.BrandName.Contains(q) ||
+                    v.Items.Any(i => i.ProductName.Contains(q))));
+        }
+        ViewData["Search"] = q;
+
+        var rows = await query
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new OrderRowViewModel
             {
@@ -40,7 +53,8 @@ public class OrdersController : Controller
                 ItemCount = o.VendorOrders.SelectMany(v => v.Items).Sum(i => (int?)i.Quantity) ?? 0,
                 ShopCount = o.VendorOrders.Count,
                 ShippedCount = o.VendorOrders.Count(v => v.Status == FulfillmentStatus.Shipped),
-                DeliveredCount = o.VendorOrders.Count(v => v.Status == FulfillmentStatus.Delivered)
+                DeliveredCount = o.VendorOrders.Count(v => v.Status == FulfillmentStatus.Delivered),
+                RefundedCount = o.VendorOrders.Count(v => v.Status == FulfillmentStatus.Refunded || v.Status == FulfillmentStatus.Cancelled)
             }).ToListAsync();
         return View(rows);
     }

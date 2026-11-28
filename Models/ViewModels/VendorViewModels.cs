@@ -150,6 +150,7 @@ public class InventoryViewModel
     public List<InventoryRowViewModel> Rows { get; set; } = new();
     public bool LowOnly { get; set; }
     public int Threshold { get; set; }
+    public string? Search { get; set; }
 }
 
 // ───── Promotions ─────
