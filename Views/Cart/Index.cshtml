@@ -47,7 +47,12 @@
                         </div>
                       </div>
                     </td>
-                    <td><span class="badge badge-secondary">@l.Size</span> <span class="badge badge-secondary">@l.Color</span></td>
+                    <td>
+                     <div class="variant-tags">
+                         <span class="badge badge-secondary">@l.Size</span>
+                         <span class="badge badge-secondary">@l.Color</span>
+                     </div>
+                    </td>
                     <td>@Money.Format(l.UnitPrice)</td>
                     <td>
                       <form asp-action="Update" method="post" class="qty-ctrl">
@@ -74,7 +79,7 @@
         }
 
         <div class="cart-actions-row">
-          <form asp-action="Clear" method="post" class="d-flex d-inline">
+          <form asp-action="Clear" method="post">
             <button type="submit" class="btn btn-outline btn-sm" onclick="return confirm('Clear cart?')">🗑 Clear Cart</button>
           </form>
           <a asp-controller="Shop" asp-action="Index" class="btn btn-outline btn-sm cart-continue-link">← Continue Shopping</a>

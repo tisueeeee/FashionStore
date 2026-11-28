@@ -283,10 +283,15 @@ public class VendorProductsController : VendorAreaController
 
     // ───── Inventory (quick stock editing) ─────
     [HttpGet("inventory")]
-    public async Task<IActionResult> Inventory(bool lowOnly = false)
+    public async Task<IActionResult> Inventory(bool lowOnly = false, string? q = null)
     {
         var query = Db.ProductSkus.AsNoTracking().Where(s => s.Product.VendorId == Shop.Id);
         if (lowOnly) query = query.Where(s => s.IsActive && s.StockQuantity <= LowStockThreshold);
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            q = q.Trim();
+            query = query.Where(s => s.Product.Name.Contains(q) || s.SkuCode.Contains(q) || s.Color.Contains(q));
+        }
 
         var rows = await query.OrderBy(s => s.StockQuantity).ThenBy(s => s.Product.Name).ThenBy(s => s.Size)
             .Select(s => new InventoryRowViewModel
@@ -299,11 +304,11 @@ public class VendorProductsController : VendorAreaController
         var versions = await query.Select(s => new { s.Id, s.RowVersion }).ToDictionaryAsync(x => x.Id, x => x.RowVersion);
         foreach (var r in rows) r.RowVersion = Convert.ToBase64String(versions[r.SkuId]);
 
-        return View(new InventoryViewModel { Rows = rows, LowOnly = lowOnly, Threshold = LowStockThreshold });
+        return View(new InventoryViewModel { Rows = rows, LowOnly = lowOnly, Threshold = LowStockThreshold, Search = q });
     }
 
     [HttpPost("inventory/{skuId:int}")]
-    public async Task<IActionResult> UpdateStock(int skuId, int quantity, string? rowVersion, bool lowOnly = false)
+    public async Task<IActionResult> UpdateStock(int skuId, int quantity, string? rowVersion, bool lowOnly = false, string? q = null)
     {
         var sku = await Db.ProductSkus.Include(s => s.Product)
             .FirstOrDefaultAsync(s => s.Id == skuId && s.Product.VendorId == Shop.Id);
@@ -312,13 +317,13 @@ public class VendorProductsController : VendorAreaController
         if (quantity < 0 || quantity > 100000)
         {
             TempData["Error"] = "Stock must be between 0 and 100000.";
-            return RedirectToAction(nameof(Inventory), new { lowOnly });
+            return RedirectToAction(nameof(Inventory), new { lowOnly, q });
         }
 
         if (quantity < sku.ReservedQuantity)
         {
             TempData["Error"] = $"Cannot set stock to {quantity}. Currently, {sku.ReservedQuantity} item(s) are reserved in active customer checkouts.";
-            return RedirectToAction(nameof(Inventory), new { lowOnly });
+            return RedirectToAction(nameof(Inventory), new { lowOnly, q });
         }
 
         if (!string.IsNullOrEmpty(rowVersion))
@@ -337,7 +342,7 @@ public class VendorProductsController : VendorAreaController
         {
             TempData["Error"] = "That item's stock changed in the meantime (a customer may have just bought it). The list below shows the current number - please try again.";
         }
-        return RedirectToAction(nameof(Inventory), new { lowOnly });
+        return RedirectToAction(nameof(Inventory), new { lowOnly, q });
     }
 
     // ───── helpers ─────

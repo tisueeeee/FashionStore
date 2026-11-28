@@ -1,6 +1,9 @@
 @model List<OrderRowViewModel>
 @inject ILocalTime Time
 @{ ViewData["Title"] = "My Orders"; }
+@{
+    var search = ViewData["Search"] as string;
+}
 <div class="breadcrumb">
   <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
   <span class="current">My Orders</span>
@@ -9,8 +12,20 @@
   <h2 class="section-title">My Orders</h2>
   <a asp-controller="Refunds" asp-action="Index" class="btn btn-outline btn-sm">My refund requests</a>
 </div>
+<form method="get" asp-action="Index" class="toolbar">
+    <input type="search" name="q" value="@search" placeholder="Search by product, shop or order no." />
+    <button type="submit" class="btn btn-outline btn-sm">Search</button>
+    @if (!string.IsNullOrEmpty(search))
+    {
+        <a asp-action="Index" class="btn btn-outline btn-sm">Clear</a>
+    }
+</form>
 
-@if (Model.Count == 0)
+@if (Model.Count == 0 && !string.IsNullOrEmpty(search))
+{
+    <p class="muted">No orders match "@search".</p>
+}
+else if (Model.Count == 0)
 {
   <div class="empty-state">
     <div class="page-icon">📦</div>
@@ -42,13 +57,32 @@ else
             }
           </td>
           <td>
-            @if (o.Status == OrderStatus.Paid)
-            {
-              if (o.DeliveredCount == o.ShopCount) { <span class="badge badge-success">Delivered</span> }
-              else if (o.ShippedCount + o.DeliveredCount > 0) { <span class="badge badge-info">@(o.ShippedCount + o.DeliveredCount) of @o.ShopCount shipped</span> }
-              else { <span class="badge badge-secondary">Preparing</span> }
-            }
-            else { <span class="muted">-</span> }
+                            @if (o.Status == OrderStatus.Paid)
+                            {
+                                var active = o.ShopCount - o.RefundedCount;   
+                                if (o.DeliveredCount == active)
+                                {
+                                    <span class="badge badge-success">Delivered</span>
+                                }
+                                else if (o.ShippedCount + o.DeliveredCount > 0)
+                                {
+
+                                    <span class="badge badge-info">@(o.ShippedCount + o.DeliveredCount) of @active shipped</span>
+                                }
+                                else
+                                {
+
+                                    <span class="badge badge-secondary">Preparing</span>
+                                }
+                                @if (o.RefundedCount > 0)
+                                {
+                                    <span class="badge badge-info">@o.RefundedCount refunded</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="muted">-</span>
+                            }
           </td>
           <td><a asp-action="Details" asp-route-id="@o.Id" class="btn btn-outline btn-sm">Open</a></td>
         </tr>

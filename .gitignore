@@ -3,5 +3,4 @@ obj/
 .vs/
 *.user
 appsettings.Development.json
-wwwroot/uploads/
 stripe.exe

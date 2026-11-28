@@ -50,4 +50,6 @@ public class OrderRowViewModel
     public int ShopCount { get; set; }
     public int ShippedCount { get; set; }
     public int DeliveredCount { get; set; }
+    public int RefundedCount { get; set; }
 }
+
