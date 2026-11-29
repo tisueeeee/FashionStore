@@ -56,17 +56,23 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         // ── Catalog ──
         b.Entity<Category>(e =>
         {
-            e.HasIndex(c => c.Slug).IsUnique();
+            e.Property(c => c.CategoryCode).HasMaxLength(20).IsUnicode(false);
+            e.Property(c => c.SortOrder).HasDefaultValue(0);
+            e.Property(c => c.CreatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
+            e.Property(c => c.UpdatedAt).HasColumnType("datetime2");
+            e.HasIndex(c => c.CategoryCode).IsUnique();
             e.HasData(
-                new Category { Id = 1, Name = "Shirt", Slug = "shirt" },
-                new Category { Id = 2, Name = "Pants", Slug = "pants" },
-                new Category { Id = 3, Name = "Dress", Slug = "dress" });
+                new Category { Id = 1, Name = "Shirt", CategoryCode = "SHIRT", SortOrder = 1, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = null },
+                new Category { Id = 2, Name = "Pants", CategoryCode = "PANTS", SortOrder = 2, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = null },
+                new Category { Id = 3, Name = "Dress", CategoryCode = "DRESS", SortOrder = 3, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = null });
         });
 
         b.Entity<Product>(e =>
         {
             e.HasIndex(p => p.VendorId);
             e.HasIndex(p => new { p.CategoryId, p.IsActive });
+            e.Property(p => p.Price).HasPrecision(10, 2).HasDefaultValue(0m);
+            e.Property(p => p.StockQty).HasDefaultValue(0);
             e.HasMany(p => p.Skus).WithOne(s => s.Product).HasForeignKey(s => s.ProductId)
                 .OnDelete(DeleteBehavior.Cascade);
             e.HasMany(p => p.Reviews).WithOne(r => r.Product).HasForeignKey(r => r.ProductId)

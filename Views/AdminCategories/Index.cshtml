@@ -8,13 +8,14 @@
 
 <div class="table-wrap">
 <table>
-  <thead><tr><th>Name</th><th>URL name</th><th>Products</th><th>Vendors</th><th>Actions</th></tr></thead>
+  <thead><tr><th>Name</th><th>Code</th><th>Sort Order</th><th>Products</th><th>Vendors</th><th>Actions</th></tr></thead>
   <tbody>
   @foreach (var c in Model)
   {
     <tr>
       <td><strong>@c.Name</strong></td>
-      <td class="muted">@c.Slug</td>
+      <td><code>@c.CategoryCode</code></td>
+      <td>@c.SortOrder</td>
       <td>@c.ProductCount</td>
       <td>@c.VendorCount</td>
       <td>

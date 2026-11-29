@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using FashionStore.Models.Enums;
 
 namespace FashionStore.Models.Entities;
@@ -25,7 +26,10 @@ public class Category
 {
     public int Id { get; set; }
     [Required, MaxLength(80)] public string Name { get; set; } = "";
-    [Required, MaxLength(80)] public string Slug { get; set; } = "";
+    [Required, MaxLength(20), Column(TypeName = "varchar(20)")] public string CategoryCode { get; set; } = "";
+    public int SortOrder { get; set; }
+    [Column(TypeName = "datetime2")] public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    [Column(TypeName = "datetime2")] public DateTime? UpdatedAt { get; set; }
     public ICollection<Product> Products { get; set; } = new List<Product>();
 }
 
@@ -37,9 +41,11 @@ public class Product
     [Required, MaxLength(200)] public string Name { get; set; } = "";
     public string? Description { get; set; }
     [MaxLength(255)] public string? ImagePath { get; set; }
+    [Column(TypeName = "decimal(10,2)")] public decimal Price { get; set; }
+    public int StockQty { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    [Column(TypeName = "datetime2")] public DateTime? UpdatedAt { get; set; }
 
     public Vendor Vendor { get; set; } = null!;
     public Category Category { get; set; } = null!;

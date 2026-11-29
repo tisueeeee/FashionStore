@@ -40,7 +40,7 @@ public class ShopController : Controller
         if (minPrice > maxPrice) (minPrice, maxPrice) = (maxPrice, minPrice);
 
         var query = ShopQueries.Visible(_db);
-        if (category != null) query = query.Where(p => p.Category.Slug == category);
+        if (category != null) query = query.Where(p => p.Category.CategoryCode == category || p.Category.Name == category);
         if (brand != null) query = query.Where(p => p.Vendor.BrandName == brand);
         if (q != null) query = query.Where(p => p.Name.Contains(q) || p.Vendor.BrandName.Contains(q));
 
@@ -75,8 +75,8 @@ public class ShopController : Controller
         var brands = await _db.Vendors.AsNoTracking()
             .Where(v => v.Status == VendorStatus.Active && v.Products.Any(p => p.IsActive && p.Skus.Any(s => s.IsActive)))
             .OrderBy(v => v.BrandName).Select(v => v.BrandName).ToListAsync();
-        var categories = await _db.Categories.AsNoTracking().OrderBy(c => c.Name)
-            .Select(c => new ShopFilterOption { Value = c.Slug, Label = c.Name }).ToListAsync();
+        var categories = await _db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
+            .Select(c => new ShopFilterOption { Value = c.CategoryCode, Label = c.Name }).ToListAsync();
 
         return View(new ShopIndexViewModel
         {
@@ -96,7 +96,7 @@ public class ShopController : Controller
             .Select(x => new
             {
                 x.Id, x.Name, x.Description, x.ImagePath, x.CategoryId,
-                CategoryName = x.Category.Name, CategorySlug = x.Category.Slug,
+                CategoryName = x.Category.Name, CategoryCode = x.Category.CategoryCode,
                 Brand = x.Vendor.BrandName, VendorUserId = x.Vendor.UserId
             }).FirstOrDefaultAsync();
         if (p == null) return NotFound();
@@ -116,7 +116,7 @@ public class ShopController : Controller
         var vm = new ProductDetailsViewModel
         {
             Id = p.Id, Name = p.Name, Description = p.Description, ImagePath = p.ImagePath,
-            CategoryName = p.CategoryName, CategorySlug = p.CategorySlug, Brand = p.Brand,
+            CategoryName = p.CategoryName, CategoryCode = p.CategoryCode, Brand = p.Brand,
             IsOwnProduct = uid != null && p.VendorUserId == uid,
             Skus = skus,
             Reviews = reviews,

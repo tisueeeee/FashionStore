@@ -83,7 +83,7 @@ public class ProductDetailsViewModel
     public string? Description { get; set; }
     public string? ImagePath { get; set; }
     public string CategoryName { get; set; } = "";
-    public string CategorySlug { get; set; } = "";
+    public string CategoryCode { get; set; } = "";
     public string Brand { get; set; } = "";
     public bool IsOwnProduct { get; set; }
     public List<SkuOptionViewModel> Skus { get; set; } = new();

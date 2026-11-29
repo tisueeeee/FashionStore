@@ -14,8 +14,8 @@ public class NavMenuViewComponent : ViewComponent
 
     public async Task<IViewComponentResult> InvokeAsync() => View(new NavMenuViewModel
     {
-        Categories = await _db.Categories.AsNoTracking().OrderBy(c => c.Name)
-            .Select(c => new ShopFilterOption { Value = c.Slug, Label = c.Name }).ToListAsync(),
+        Categories = await _db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
+            .Select(c => new ShopFilterOption { Value = c.CategoryCode, Label = c.Name }).ToListAsync(),
         Brands = await _db.Vendors.AsNoTracking()
             .Where(v => v.Status == VendorStatus.Active && v.Products.Any(p => p.IsActive && p.Skus.Any(s => s.IsActive)))
             .OrderBy(v => v.BrandName).Select(v => v.BrandName).ToListAsync()

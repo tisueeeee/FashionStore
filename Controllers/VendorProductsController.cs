@@ -36,7 +36,7 @@ public class VendorProductsController : VendorAreaController
         }
 
         var total = await query.CountAsync();
-        var items = await query.OrderByDescending(p => p.UpdatedAt)
+        var items = await query.OrderByDescending(p => p.UpdatedAt ?? p.CreatedAt)
             .Skip((page - 1) * PageSize).Take(PageSize)
             .Select(p => new ProductRowViewModel
             {
@@ -95,6 +95,9 @@ public class VendorProductsController : VendorAreaController
         }
 
         foreach (var s in model.Skus) product.Skus.Add(NewSku(s));
+        product.Price = product.Skus.Where(s => s.IsActive).Select(s => (decimal?)s.Price).Min()
+                        ?? product.Skus.Select(s => (decimal?)s.Price).Min() ?? 0m;
+        product.StockQty = product.Skus.Where(s => s.IsActive).Sum(s => s.StockQuantity);
         Db.Products.Add(product);
 
         try
@@ -214,6 +217,10 @@ public class VendorProductsController : VendorAreaController
         // New variants.
         foreach (var input in model.Skus.Where(s => !s.Id.HasValue)) product.Skus.Add(NewSku(input));
 
+        product.Price = product.Skus.Where(s => s.IsActive).Select(s => (decimal?)s.Price).Min()
+                        ?? product.Skus.Select(s => (decimal?)s.Price).Min() ?? 0m;
+        product.StockQty = product.Skus.Where(s => s.IsActive).Sum(s => s.StockQuantity);
+
         try
         {
             await Db.SaveChangesAsync();
@@ -310,7 +317,7 @@ public class VendorProductsController : VendorAreaController
     [HttpPost("inventory/{skuId:int}")]
     public async Task<IActionResult> UpdateStock(int skuId, int quantity, string? rowVersion, bool lowOnly = false, string? q = null)
     {
-        var sku = await Db.ProductSkus.Include(s => s.Product)
+        var sku = await Db.ProductSkus.Include(s => s.Product).ThenInclude(p => p.Skus)
             .FirstOrDefaultAsync(s => s.Id == skuId && s.Product.VendorId == Shop.Id);
         if (sku == null) return NotFound();
 
@@ -332,6 +339,7 @@ public class VendorProductsController : VendorAreaController
             catch (FormatException) { return BadRequest(); }
         }
         sku.StockQuantity = quantity;
+        sku.Product.StockQty = sku.Product.Skus.Where(s => s.IsActive).Sum(s => s.Id == sku.Id ? quantity : s.StockQuantity);
 
         try
         {
