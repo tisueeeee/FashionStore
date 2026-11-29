@@ -1002,10 +1002,18 @@ namespace FashionStore.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AdminNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("BrandName")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("BusinessRegistrationName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("ContactEmail")
                         .HasMaxLength(180)
@@ -1022,6 +1030,20 @@ namespace FashionStore.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewedByAdminId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SsmDocumentPath")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("SsmNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -1037,6 +1059,8 @@ namespace FashionStore.Migrations
 
                     b.HasIndex("BrandName")
                         .IsUnique();
+
+                    b.HasIndex("ReviewedByAdminId");
 
                     b.HasIndex("UserId")
                         .IsUnique();
@@ -1433,11 +1457,18 @@ namespace FashionStore.Migrations
 
             modelBuilder.Entity("FashionStore.Models.Entities.Vendor", b =>
                 {
+                    b.HasOne("FashionStore.Models.Entities.ApplicationUser", "ReviewedByAdmin")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByAdminId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("FashionStore.Models.Entities.ApplicationUser", "User")
                         .WithOne("Vendor")
                         .HasForeignKey("FashionStore.Models.Entities.Vendor", "UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ReviewedByAdmin");
 
                     b.Navigation("User");
                 });

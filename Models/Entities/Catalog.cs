@@ -9,14 +9,21 @@ public class Vendor
     public int Id { get; set; }
     public int UserId { get; set; }
     [Required, MaxLength(100)] public string BrandName { get; set; } = "";
+    [MaxLength(150)] public string? BusinessRegistrationName { get; set; }
+    [MaxLength(50)] public string? SsmNumber { get; set; }
+    [MaxLength(255)] public string? SsmDocumentPath { get; set; }
     [MaxLength(2000)] public string? Description { get; set; }
     [MaxLength(255)] public string? LogoPath { get; set; }
     [MaxLength(180)] public string? ContactEmail { get; set; }
-    public VendorStatus Status { get; set; } = VendorStatus.Active;
+    public VendorStatus Status { get; set; } = VendorStatus.Pending;
+    [MaxLength(1000)] public string? AdminNotes { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public int? ReviewedByAdminId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public ApplicationUser User { get; set; } = null!;
+    public ApplicationUser? ReviewedByAdmin { get; set; }
     public ICollection<Product> Products { get; set; } = new List<Product>();
     public ICollection<Promotion> Promotions { get; set; } = new List<Promotion>();
     public ICollection<VendorOrder> VendorOrders { get; set; } = new List<VendorOrder>();

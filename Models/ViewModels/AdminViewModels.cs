@@ -67,11 +67,26 @@ public class AdminVendorRowViewModel
     public string BrandName { get; set; } = "";
     public string OwnerName { get; set; } = "";
     public string OwnerEmail { get; set; } = "";
+    public string? BusinessRegistrationName { get; set; }
+    public string? SsmNumber { get; set; }
+    public string? SsmDocumentPath { get; set; }
+    public string? AdminNotes { get; set; }
     public int ProductCount { get; set; }
     public int PaidOrders { get; set; }
     public decimal Revenue { get; set; }
     public VendorStatus Status { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+}
+
+public class AdminVendorListViewModel : PagedViewModel<AdminVendorRowViewModel>
+{
+    public string CurrentTab { get; set; } = "all";
+    public int PendingCount { get; set; }
+    public int ActiveCount { get; set; }
+    public int SuspendedCount { get; set; }
+    public int RejectedCount { get; set; }
+    public int AllCount { get; set; }
 }
 
 public class AdminPromotionRowViewModel

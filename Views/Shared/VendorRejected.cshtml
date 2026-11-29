@@ -1,0 +1,21 @@
+@model FashionStore.Models.Entities.Vendor
+@{ ViewData["Title"] = "Vendor Application Rejected"; }
+<div class="card narrow text-center">
+  <div style="font-size:3rem;margin-bottom:1rem;">❌</div>
+  <h1 style="color:#e74c3c;">Application Not Approved</h1>
+  <p class="lead">Your vendor application for <strong>@Model.BrandName</strong> could not be approved by the administration team.</p>
+
+  @if (!string.IsNullOrWhiteSpace(Model.AdminNotes))
+  {
+    <div style="text-align:left;background:rgba(231,76,60,0.1);border-left:4px solid #e74c3c;border-radius:4px;padding:1rem;margin:1.5rem 0;">
+      <strong style="color:#e74c3c;">Feedback / Reason from Admin:</strong>
+      <p style="margin:0.5rem 0 0;color:var(--text);">@Model.AdminNotes</p>
+    </div>
+  }
+
+  <p class="hint">Please ensure that your SSM business registration documents are valid, up-to-date, and legible. If you have questions or wish to appeal, please contact our support desk.</p>
+
+  <p style="margin-top:1.5rem;">
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Return to Home</a>
+  </p>
+</div>

@@ -25,6 +25,18 @@ public class RegisterViewModel
 
     [StringLength(100), Display(Name = "Brand / shop name")]
     public string? BrandName { get; set; }
+
+    [StringLength(150), Display(Name = "Registered Business Name (as per SSM)")]
+    public string? BusinessRegistrationName { get; set; }
+
+    [StringLength(50), Display(Name = "SSM Registration Number (e.g. 202301012345 / 1234567-X)")]
+    public string? SsmNumber { get; set; }
+
+    [Display(Name = "SSM Business Registration Document (PDF, JPG, PNG - max 10MB)")]
+    public IFormFile? SsmDocument { get; set; }
+
+    [Display(Name = "I agree to the Vendor Terms & Conditions and 10% Commission Policy")]
+    public bool AgreeToVendorTerms { get; set; }
 }
 
 public class LoginViewModel
@@ -85,11 +97,25 @@ public class BecomeVendorViewModel
     [Required, StringLength(100), Display(Name = "Brand / shop name")]
     public string BrandName { get; set; } = "";
 
+    [Required(ErrorMessage = "Registered business name is required."), StringLength(150), Display(Name = "Registered Business Name (as per SSM)")]
+    public string BusinessRegistrationName { get; set; } = "";
+
+    [Required(ErrorMessage = "SSM registration number is required."), StringLength(50), Display(Name = "SSM Registration Number (e.g. 202301012345 / 1234567-X)")]
+    public string SsmNumber { get; set; } = "";
+
     [StringLength(2000)]
     public string? Description { get; set; }
 
     [EmailAddress, StringLength(180), Display(Name = "Contact email (optional)")]
     public string? ContactEmail { get; set; }
+
+    [Required(ErrorMessage = "Please upload your SSM business registration document.")]
+    [Display(Name = "SSM Business Registration Document (PDF, JPG, PNG - max 10MB)")]
+    public IFormFile SsmDocument { get; set; } = null!;
+
+    [Range(typeof(bool), "true", "true", ErrorMessage = "You must agree to the Vendor Terms & Conditions and Commission Agreement.")]
+    [Display(Name = "I agree to the Vendor Terms & Conditions and 10% Commission Policy")]
+    public bool AgreeToVendorTerms { get; set; }
 }
 
 public class AdminUserRowViewModel

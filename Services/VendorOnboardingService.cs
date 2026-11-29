@@ -9,11 +9,17 @@ namespace FashionStore.Services;
 public interface IVendorOnboardingService
 {
     Task<bool> IsBrandNameTakenAsync(string brandName);
-    Task<(bool Success, string? Error)> BecomeVendorAsync(ApplicationUser user, string brandName, string? description, string? contactEmail);
+    Task<(bool Success, string? Error)> BecomeVendorAsync(
+        ApplicationUser user,
+        string brandName,
+        string? businessRegistrationName,
+        string? ssmNumber,
+        string? ssmDocumentPath,
+        string? description,
+        string? contactEmail);
 }
 
-/// <summary>A user "becomes" a vendor: a Vendor row is created and the Vendor role is added.
-/// The user keeps the Buyer role, so they can still shop.</summary>
+/// <summary>A user submits a vendor registration: a Vendor row is created in Pending status for Admin approval.</summary>
 public class VendorOnboardingService : IVendorOnboardingService
 {
     private readonly AppDbContext _db;
@@ -31,42 +37,42 @@ public class VendorOnboardingService : IVendorOnboardingService
         _db.Vendors.AnyAsync(v => v.BrandName == brandName.Trim());
 
     public async Task<(bool Success, string? Error)> BecomeVendorAsync(
-        ApplicationUser user, string brandName, string? description, string? contactEmail)
+        ApplicationUser user,
+        string brandName,
+        string? businessRegistrationName,
+        string? ssmNumber,
+        string? ssmDocumentPath,
+        string? description,
+        string? contactEmail)
     {
         brandName = brandName.Trim();
 
         if (await _db.Vendors.AnyAsync(v => v.UserId == user.Id))
-            return (false, "You already have a shop.");
+            return (false, "You have already submitted a shop registration.");
         if (await IsBrandNameTakenAsync(brandName))
             return (false, "That brand name is already taken.");
 
-        await using var tx = await _db.Database.BeginTransactionAsync();
         try
         {
             var vendor = new Vendor
             {
                 UserId = user.Id,
                 BrandName = brandName,
+                BusinessRegistrationName = string.IsNullOrWhiteSpace(businessRegistrationName) ? null : businessRegistrationName.Trim(),
+                SsmNumber = string.IsNullOrWhiteSpace(ssmNumber) ? null : ssmNumber.Trim(),
+                SsmDocumentPath = ssmDocumentPath,
                 Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
-                ContactEmail = string.IsNullOrWhiteSpace(contactEmail) ? user.Email : contactEmail.Trim()
+                ContactEmail = string.IsNullOrWhiteSpace(contactEmail) ? user.Email : contactEmail.Trim(),
+                Status = VendorStatus.Pending
             };
             _db.Vendors.Add(vendor);
             await _db.SaveChangesAsync();
 
-            var roleResult = await _users.AddToRoleAsync(user, Roles.Vendor);
-            if (!roleResult.Succeeded)
-            {
-                await tx.RollbackAsync();
-                return (false, string.Join("; ", roleResult.Errors.Select(e => e.Description)));
-            }
-
-            await tx.CommitAsync();
-            await _log.LogAsync(user.Id, "VendorCreated", nameof(Vendor), vendor.Id, brandName);
+            await _log.LogAsync(user.Id, "VendorApplicationSubmitted", nameof(Vendor), vendor.Id, $"{brandName} (SSM: {ssmNumber})");
             return (true, null);
         }
         catch (DbUpdateException)
         {
-            await tx.RollbackAsync();
             return (false, "That brand name is already taken.");
         }
     }

@@ -1,0 +1,101 @@
+<!-- Vendor Terms & Conditions Modal -->
+<div id="vendorTermsModal" class="vendor-modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="termsModalTitle">
+  <div class="vendor-modal-card">
+    <div class="vendor-modal-header">
+      <h2 id="termsModalTitle" style="margin:0;font-size:1.3rem;color:var(--gold);">LuxeThread Vendor Agreement & Commission Terms</h2>
+      <button type="button" class="vendor-modal-close" onclick="closeVendorTermsModal()" aria-label="Close modal">&times;</button>
+    </div>
+    <div class="vendor-modal-body" style="max-height:60vh;overflow-y:auto;padding-right:0.5rem;line-height:1.6;font-size:0.9rem;color:var(--text);">
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:0.75rem 1rem;margin-bottom:1rem;">
+        <p style="margin:0;font-weight:600;color:var(--gold);">Key Highlights:</p>
+        <ul style="margin:0.5rem 0 0;padding-left:1.25rem;">
+          <li><strong>Commission Rate:</strong> 10% platform commission on completed customer orders.</li>
+          <li><strong>Mandatory SSM Approval:</strong> Registration requires verified SSM documentation and administrator approval.</li>
+          <li><strong>Payout Cycle:</strong> Bi-weekly disbursement upon verified order delivery.</li>
+        </ul>
+      </div>
+
+      <h4 style="color:var(--gold);margin:1rem 0 0.25rem;">1. Commission & Fee Structure</h4>
+      <p>LuxeThread charges a <strong>flat 10% platform commission</strong> deducted automatically from the product subtotal (after discounts) of completed orders. No monthly subscription or listing fee is charged. Shipping fees collected from customers are credited to the vendor for fulfillment.</p>
+
+      <h4 style="color:var(--gold);margin:1rem 0 0.25rem;">2. Mandatory SSM Registration & Verification</h4>
+      <p>To ensure consumer trust and regulatory compliance under Malaysian law, all vendors must be legally registered entities with the <em>Companies Commission of Malaysia (Suruhanjaya Syarikat Malaysia - SSM)</em>.</p>
+      <p>You must provide:</p>
+      <ul style="padding-left:1.25rem;">
+        <li>Valid Registered Business / Company Name as registered with SSM.</li>
+        <li>SSM Registration Number (e.g. 12-digit format or legacy format).</li>
+        <li>Legible SSM Business Registration Certificate (PDF, JPG, or PNG, max 10MB) showing company status and business nature.</li>
+      </ul>
+
+      <h4 style="color:var(--gold);margin:1rem 0 0.25rem;">3. Administrator Approval Process</h4>
+      <p>Submitting your vendor application does not automatically grant vendor selling privileges. Our compliance team manually inspects all submitted credentials. You will receive an official approval or feedback notification by email once reviewed. Only approved vendors may access the shop dashboard and list products for sale.</p>
+
+      <h4 style="color:var(--gold);margin:1rem 0 0.25rem;">4. Product Authenticity & Quality Standards</h4>
+      <p>Vendors agree to sell only 100% genuine, authentic fashion apparel and accessories. Counterfeits, unauthorized replicas, or misleading product descriptions are strictly prohibited and will result in immediate shop termination and forfeiture of pending balances.</p>
+
+      <h4 style="color:var(--gold);margin:1rem 0 0.25rem;">5. Order Fulfillment & Payouts</h4>
+      <p>Vendors must dispatch orders within 2 business days of order confirmation. Funds from completed orders are released according to our bi-weekly payout schedule upon confirmation of delivery by the customer or tracking system.</p>
+    </div>
+    <div class="vendor-modal-footer" style="display:flex;justify-content:flex-end;gap:0.75rem;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeVendorTermsModal()">Close</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="acceptVendorTerms()">I Accept & Agree</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .vendor-modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .vendor-modal-card {
+    background: var(--card, #1a1a1a);
+    border: 1px solid var(--border, #333);
+    border-radius: var(--radius, 10px);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    max-width: 620px;
+    width: 100%;
+    padding: 1.5rem;
+  }
+  .vendor-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .vendor-modal-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.25rem;
+  }
+  .vendor-modal-close:hover { color: var(--gold); }
+</style>
+
+<script>
+  function openVendorTermsModal() {
+    var modal = document.getElementById('vendorTermsModal');
+    if (modal) modal.style.display = 'flex';
+  }
+  function closeVendorTermsModal() {
+    var modal = document.getElementById('vendorTermsModal');
+    if (modal) modal.style.display = 'none';
+  }
+  function acceptVendorTerms() {
+    var agreeCb = document.getElementById('AgreeToVendorTerms');
+    if (agreeCb) agreeCb.checked = true;
+    closeVendorTermsModal();
+  }
+</script>

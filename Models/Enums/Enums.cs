@@ -8,7 +8,7 @@ public static class Roles
     public static readonly string[] All = [Buyer, Vendor, Admin];
 }
 
-public enum VendorStatus { Active, Suspended }
+public enum VendorStatus { Pending, Active, Suspended, Rejected }
 
 /// <summary>Platform = created by admin, valid for all shops, cost borne by platform.
 /// Vendor = created by a vendor, valid only for that vendor's products, cost borne by that vendor.</summary>

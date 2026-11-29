@@ -51,6 +51,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         {
             e.HasIndex(v => v.UserId).IsUnique();     // one user -> at most one shop
             e.HasIndex(v => v.BrandName).IsUnique();
+            e.HasOne(v => v.ReviewedByAdmin).WithMany().HasForeignKey(v => v.ReviewedByAdminId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // ── Catalog ──
