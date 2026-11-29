@@ -1,3 +1,4 @@
+using FashionStore.Data;
 using FashionStore.Models.Entities;
 using FashionStore.Models.Enums;
 using FashionStore.Models.ViewModels;
@@ -5,6 +6,7 @@ using FashionStore.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FashionStore.Controllers;
 
@@ -18,10 +20,13 @@ public class AccountController : Controller
     private readonly IImageStorage _images;
     private readonly ISecurityTokenService _securityTokens;
     private readonly ITurnstileService _turnstile;
+    private readonly IDocumentStorage _documents;
+    private readonly AppDbContext _db;
 
     public AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn,
         IVendorOnboardingService vendors, IAppEmailSender email, IActivityLogger log, IImageStorage images,
-        ISecurityTokenService securityTokens, ITurnstileService turnstile)
+        ISecurityTokenService securityTokens, ITurnstileService turnstile,
+        IDocumentStorage documents, AppDbContext db)
     {
         _images = images;
         _users = users;
@@ -31,6 +36,8 @@ public class AccountController : Controller
         _log = log;
         _securityTokens = securityTokens;
         _turnstile = turnstile;
+        _documents = documents;
+        _db = db;
     }
 
     // ───── Register ─────
@@ -47,12 +54,35 @@ public class AccountController : Controller
             return View(model);
         }
 
+        string? ssmDocPath = null;
         if (model.RegisterAsVendor)
         {
             if (string.IsNullOrWhiteSpace(model.BrandName))
                 ModelState.AddModelError(nameof(model.BrandName), "Brand name is required to register as a vendor.");
             else if (await _vendors.IsBrandNameTakenAsync(model.BrandName))
                 ModelState.AddModelError(nameof(model.BrandName), "That brand name is already taken.");
+
+            if (string.IsNullOrWhiteSpace(model.BusinessRegistrationName))
+                ModelState.AddModelError(nameof(model.BusinessRegistrationName), "Registered business / company name is required.");
+
+            if (string.IsNullOrWhiteSpace(model.SsmNumber))
+                ModelState.AddModelError(nameof(model.SsmNumber), "SSM registration number is required.");
+
+            if (!model.AgreeToVendorTerms)
+                ModelState.AddModelError(nameof(model.AgreeToVendorTerms), "You must agree to the Vendor Terms & Conditions to register as a vendor.");
+
+            if (model.SsmDocument == null || model.SsmDocument.Length == 0)
+            {
+                ModelState.AddModelError(nameof(model.SsmDocument), "Please upload your SSM Certificate or Business Registration document (PDF, JPG, PNG up to 10MB).");
+            }
+            else
+            {
+                var (docPath, docError) = await _documents.SaveSsmDocumentAsync(model.SsmDocument);
+                if (!string.IsNullOrEmpty(docError))
+                    ModelState.AddModelError(nameof(model.SsmDocument), docError);
+                else
+                    ssmDocPath = docPath;
+            }
         }
         if (!ModelState.IsValid) return View(model);
 
@@ -77,9 +107,19 @@ public class AccountController : Controller
 
         if (model.RegisterAsVendor)
         {
-            var (ok, error) = await _vendors.BecomeVendorAsync(user, model.BrandName!, null, null);
+            var (ok, error) = await _vendors.BecomeVendorAsync(
+                user,
+                model.BrandName!,
+                model.BusinessRegistrationName,
+                model.SsmNumber,
+                ssmDocPath,
+                null,
+                null);
+
             if (!ok)
-                TempData["Error"] = $"Your account was created, but the shop could not be set up: {error} You can try again from \"Become a vendor\".";
+                TempData["Error"] = $"Your account was created, but the shop registration could not be submitted: {error} You can re-apply from \"Become a vendor\".";
+            else
+                TempData["Success"] = "Your vendor registration has been submitted and is pending admin approval.";
         }
 
         // Send Email Confirmation Token
@@ -755,29 +795,82 @@ public class AccountController : Controller
 
     // ───── Become a vendor (existing buyer opens a shop) ─────
     [HttpGet, Authorize]
-    public IActionResult BecomeVendor()
+    public async Task<IActionResult> BecomeVendor()
     {
-        if (User.IsInRole(Roles.Vendor)) return RedirectToAction("Index", "Home");
-        return View(new BecomeVendorViewModel());
+        var user = await _users.GetUserAsync(User);
+        if (user == null) return Challenge();
+
+        var existingVendor = await _db.Vendors.FirstOrDefaultAsync(v => v.UserId == user.Id);
+        if (existingVendor != null)
+        {
+            if (existingVendor.Status == VendorStatus.Pending)
+                return View("~/Views/Shared/VendorPending.cshtml", existingVendor);
+            if (existingVendor.Status == VendorStatus.Rejected)
+                return View("~/Views/Shared/VendorRejected.cshtml", existingVendor);
+            if (existingVendor.Status == VendorStatus.Active)
+                return RedirectToAction("Index", "Vendor");
+            if (existingVendor.Status == VendorStatus.Suspended)
+                return View("~/Views/Shared/VendorSuspended.cshtml");
+        }
+
+        return View(new BecomeVendorViewModel
+        {
+            ContactEmail = user.Email
+        });
     }
 
     [HttpPost, Authorize]
     public async Task<IActionResult> BecomeVendor(BecomeVendorViewModel model)
     {
-        if (!ModelState.IsValid) return View(model);
-
         var user = await _users.GetUserAsync(User);
         if (user == null) return Challenge();
 
-        var (ok, error) = await _vendors.BecomeVendorAsync(user, model.BrandName, model.Description, model.ContactEmail);
+        var existingVendor = await _db.Vendors.FirstOrDefaultAsync(v => v.UserId == user.Id);
+        if (existingVendor != null)
+        {
+            if (existingVendor.Status == VendorStatus.Pending)
+                return View("~/Views/Shared/VendorPending.cshtml", existingVendor);
+            if (existingVendor.Status == VendorStatus.Rejected)
+                return View("~/Views/Shared/VendorRejected.cshtml", existingVendor);
+            if (existingVendor.Status == VendorStatus.Active)
+                return RedirectToAction("Index", "Vendor");
+        }
+
+        if (!model.AgreeToVendorTerms)
+            ModelState.AddModelError(nameof(model.AgreeToVendorTerms), "You must accept the Vendor Terms & Conditions to apply.");
+
+        string? ssmDocPath = null;
+        if (model.SsmDocument == null || model.SsmDocument.Length == 0)
+        {
+            ModelState.AddModelError(nameof(model.SsmDocument), "Please upload your SSM Certificate or Business Registration document (PDF, JPG, PNG up to 10MB).");
+        }
+        else
+        {
+            var (docPath, docError) = await _documents.SaveSsmDocumentAsync(model.SsmDocument);
+            if (!string.IsNullOrEmpty(docError))
+                ModelState.AddModelError(nameof(model.SsmDocument), docError);
+            else
+                ssmDocPath = docPath;
+        }
+
+        if (!ModelState.IsValid) return View(model);
+
+        var (ok, error) = await _vendors.BecomeVendorAsync(
+            user,
+            model.BrandName,
+            model.BusinessRegistrationName,
+            model.SsmNumber,
+            ssmDocPath,
+            model.Description,
+            model.ContactEmail);
+
         if (!ok)
         {
-            ModelState.AddModelError("", error ?? "Could not create the shop.");
+            ModelState.AddModelError("", error ?? "Could not submit vendor application.");
             return View(model);
         }
 
-        await _signIn.RefreshSignInAsync(user); // put the new Vendor role into the login cookie
-        TempData["Success"] = $"Your shop \"{model.BrandName.Trim()}\" is ready. The vendor dashboard arrives in the next step.";
-        return RedirectToAction("Index", "Home");
+        TempData["Success"] = $"Your shop application for \"{model.BrandName.Trim()}\" has been submitted successfully and is pending admin review. You will receive an email once approved.";
+        return RedirectToAction(nameof(BecomeVendor));
     }
 }

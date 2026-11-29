@@ -1,0 +1,29 @@
+@model FashionStore.Models.Entities.Vendor
+@{ ViewData["Title"] = "Vendor Application Pending"; }
+<div class="card narrow text-center">
+  <div style="font-size:3rem;margin-bottom:1rem;">⏳</div>
+  <h1>Registration Under Review</h1>
+  <p class="lead">Your application for <strong>@Model.BrandName</strong> has been submitted and is currently being reviewed by our administration team.</p>
+  
+  <div style="text-align:left;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;margin:1.5rem 0;">
+    <h3 style="margin-top:0;font-size:1rem;color:var(--gold);">Application Summary</h3>
+    <p style="margin:0.25rem 0;"><strong>Brand / Shop Name:</strong> @Model.BrandName</p>
+    @if (!string.IsNullOrWhiteSpace(Model.BusinessRegistrationName))
+    {
+      <p style="margin:0.25rem 0;"><strong>Registered Business:</strong> @Model.BusinessRegistrationName</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.SsmNumber))
+    {
+      <p style="margin:0.25rem 0;"><strong>SSM Number:</strong> @Model.SsmNumber</p>
+    }
+    <p style="margin:0.25rem 0;"><strong>Status:</strong> <span class="badge badge-warning">Pending Approval</span></p>
+    <p style="margin:0.25rem 0;"><strong>Submitted:</strong> @Model.CreatedAt.ToString("dd MMM yyyy, HH:mm") UTC</p>
+  </div>
+
+  <div class="alert alert-info" style="text-align:left;">
+    <strong>What happens next?</strong><br />
+    Our administrators verify your SSM business registration documents. Once approved, you will receive a confirmation email and will gain immediate access to your vendor shop tools.
+  </div>
+
+  <p style="margin-top:1.5rem;"><a asp-controller="Home" asp-action="Index" class="btn btn-outline">Return to Home</a></p>
+</div>

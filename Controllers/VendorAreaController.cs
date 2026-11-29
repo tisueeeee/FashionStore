@@ -38,6 +38,16 @@ public abstract class VendorAreaController : Controller
             context.Result = RedirectToAction("BecomeVendor", "Account");
             return;
         }
+        if (shop.Status == VendorStatus.Pending)
+        {
+            context.Result = View("~/Views/Shared/VendorPending.cshtml", shop);
+            return;
+        }
+        if (shop.Status == VendorStatus.Rejected)
+        {
+            context.Result = View("~/Views/Shared/VendorRejected.cshtml", shop);
+            return;
+        }
         if (shop.Status == VendorStatus.Suspended)
         {
             context.Result = View("~/Views/Shared/VendorSuspended.cshtml");

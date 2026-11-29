@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "Register"; }
 <div class="card narrow">
   <h1>Create account</h1>
-  <form asp-action="Register" method="post">
+  <form asp-action="Register" method="post" enctype="multipart/form-data">
     <div asp-validation-summary="ModelOnly" class="text-error"></div>
 
     <label asp-for="FullName"></label>
@@ -37,10 +37,40 @@
     <span asp-validation-for="ConfirmPassword" class="field-error"></span>
 
     <label class="check"><input asp-for="RegisterAsVendor" id="RegisterAsVendor" /> @Html.DisplayNameFor(m => m.RegisterAsVendor)</label>
-    <div id="vendorFields" style="display:none">
+    <div id="vendorFields" style="display:none;margin-top:1rem;padding:1.25rem;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);">
+      <h3 style="margin-top:0;font-size:1.1rem;color:var(--gold);">Vendor Application Details</h3>
+      <p class="hint" style="margin-bottom:1rem;">All vendor registrations require Malaysian SSM business document verification and admin approval before activation.</p>
+
       <label asp-for="BrandName"></label>
-      <input asp-for="BrandName" />
+      <input asp-for="BrandName" placeholder="e.g. Silk & Velvet" />
       <span asp-validation-for="BrandName" class="field-error"></span>
+
+      <label asp-for="BusinessRegistrationName"></label>
+      <input asp-for="BusinessRegistrationName" placeholder="e.g. Silk & Velvet Enterprise Sdn. Bhd." />
+      <span asp-validation-for="BusinessRegistrationName" class="field-error"></span>
+
+      <label asp-for="SsmNumber"></label>
+      <input asp-for="SsmNumber" placeholder="e.g. 202301012345 (1234567-X)" />
+      <span asp-validation-for="SsmNumber" class="field-error"></span>
+
+      <label asp-for="SsmDocument"></label>
+      <input asp-for="SsmDocument" type="file" accept=".pdf,.jpg,.jpeg,.png" />
+      <span class="hint">Upload SSM Certificate or Business Profile (PDF, JPG, PNG, max 10MB).</span>
+      <span asp-validation-for="SsmDocument" class="field-error"></span>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:0.75rem 1rem;margin:1.25rem 0 0.75rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+          <strong style="color:var(--gold);font-size:0.9rem;">Vendor Terms & 10% Commission</strong>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openVendorTermsModal()">View Full Terms</button>
+        </div>
+        <p class="hint" style="margin:0.5rem 0 0;">Platform commission is fixed at 10% on completed orders. Vendor registration is subject to document verification and admin approval.</p>
+      </div>
+
+      <label class="check" style="margin-top:0.75rem;">
+        <input asp-for="AgreeToVendorTerms" id="AgreeToVendorTerms" />
+        <span>I have read and agree to the <a href="javascript:void(0)" onclick="openVendorTermsModal()" style="color:var(--gold);text-decoration:underline;">Vendor Terms & Conditions</a> (10% commission & approval policy).</span>
+      </label>
+      <span asp-validation-for="AgreeToVendorTerms" class="field-error"></span>
     </div>
 
     <partial name="_Turnstile" />
@@ -49,12 +79,24 @@
   </form>
   <p class="hint">Everyone is a buyer by default. Already have an account? <a asp-action="Login">Log in</a></p>
 </div>
+
+<partial name="_VendorTermsModal" />
+
 <script>
   (function () {
     var cb = document.getElementById('RegisterAsVendor');
     var box = document.getElementById('vendorFields');
-    function sync() { box.style.display = cb.checked ? 'block' : 'none'; }
+    var hasPrompted = false;
+    function sync() {
+      box.style.display = cb.checked ? 'block' : 'none';
+      if (cb.checked && !hasPrompted) {
+        hasPrompted = true;
+        openVendorTermsModal();
+      }
+    }
     cb.addEventListener('change', sync);
-    sync();
+    if (cb.checked) {
+      box.style.display = 'block';
+    }
   })();
 </script>

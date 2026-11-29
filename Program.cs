@@ -77,6 +77,7 @@ builder.Services.AddScoped<ISecurityTokenService, SecurityTokenService>();
 builder.Services.AddScoped<IVendorOnboardingService, VendorOnboardingService>();
 builder.Services.AddScoped<IAppEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IImageStorage, ImageStorage>();
+builder.Services.AddScoped<IDocumentStorage, DocumentStorage>();
 builder.Services.AddSingleton<ILocalTime, LocalTime>();
 builder.Services.AddHttpClient<ITurnstileService, TurnstileService>();
 builder.Services.AddHostedService<StockReservationCleanupService>();

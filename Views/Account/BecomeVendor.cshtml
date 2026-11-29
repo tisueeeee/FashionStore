@@ -2,22 +2,53 @@
 @{ ViewData["Title"] = "Become a vendor"; }
 <div class="card narrow">
   <h1>Open your shop</h1>
-  <p class="hint">You stay a buyer too - you can keep shopping with the same account.</p>
-  <form asp-action="BecomeVendor" method="post">
+  <p class="hint">Apply to open a vendor storefront on LuxeThread. You can keep shopping with the same account.</p>
+
+  <form asp-action="BecomeVendor" method="post" enctype="multipart/form-data">
     <div asp-validation-summary="ModelOnly" class="text-error"></div>
 
     <label asp-for="BrandName"></label>
-    <input asp-for="BrandName" />
+    <input asp-for="BrandName" placeholder="e.g. Silk & Velvet" />
     <span asp-validation-for="BrandName" class="field-error"></span>
 
+    <label asp-for="BusinessRegistrationName"></label>
+    <input asp-for="BusinessRegistrationName" placeholder="e.g. Silk & Velvet Enterprise Sdn. Bhd." />
+    <span asp-validation-for="BusinessRegistrationName" class="field-error"></span>
+
+    <label asp-for="SsmNumber"></label>
+    <input asp-for="SsmNumber" placeholder="e.g. 202301012345 (1234567-X)" />
+    <span asp-validation-for="SsmNumber" class="field-error"></span>
+
+    <label asp-for="SsmDocument"></label>
+    <input asp-for="SsmDocument" type="file" accept=".pdf,.jpg,.jpeg,.png" />
+    <span class="hint">Upload SSM Certificate or Business Profile (PDF, JPG, PNG, max 10MB).</span>
+    <span asp-validation-for="SsmDocument" class="field-error"></span>
+
     <label asp-for="Description"></label>
-    <textarea asp-for="Description" rows="4"></textarea>
+    <textarea asp-for="Description" rows="3" placeholder="Briefly describe what your shop sells..."></textarea>
     <span asp-validation-for="Description" class="field-error"></span>
 
     <label asp-for="ContactEmail"></label>
-    <input asp-for="ContactEmail" />
+    <input asp-for="ContactEmail" type="email" placeholder="vendor-contact@example.com" />
+    <span class="hint">Official contact email for customer and order notifications.</span>
     <span asp-validation-for="ContactEmail" class="field-error"></span>
 
-    <button type="submit" class="btn btn-primary">Create my shop</button>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:0.75rem 1rem;margin:1.25rem 0 0.75rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+        <strong style="color:var(--gold);font-size:0.9rem;">Vendor Terms & 10% Commission</strong>
+        <button type="button" class="btn btn-outline btn-sm" onclick="openVendorTermsModal()">View Full Terms</button>
+      </div>
+      <p class="hint" style="margin:0.5rem 0 0;">Platform commission is fixed at 10% on completed orders. Vendor registration is subject to document verification and admin approval.</p>
+    </div>
+
+    <label class="check" style="margin-top:0.75rem;">
+      <input asp-for="AgreeToVendorTerms" id="AgreeToVendorTerms" />
+      <span>I have read and agree to the <a href="javascript:void(0)" onclick="openVendorTermsModal()" style="color:var(--gold);text-decoration:underline;">Vendor Terms & Conditions</a> (10% commission & approval policy).</span>
+    </label>
+    <span asp-validation-for="AgreeToVendorTerms" class="field-error"></span>
+
+    <button type="submit" class="btn btn-primary" style="margin-top:1.25rem;">Submit Vendor Application</button>
   </form>
 </div>
+
+<partial name="_VendorTermsModal" />
