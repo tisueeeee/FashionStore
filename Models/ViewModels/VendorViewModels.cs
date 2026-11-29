@@ -231,7 +231,10 @@ public class CategoryRowViewModel
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
-    public string Slug { get; set; } = "";
+    public string CategoryCode { get; set; } = "";
+    public int SortOrder { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
     public int ProductCount { get; set; }
     public int VendorCount { get; set; }
 }
@@ -244,9 +247,11 @@ public class CategoryFormViewModel
     [Display(Name = "Category name")]
     public string Name { get; set; } = "";
 
-    /// <summary>Short web-address form of the name (used in shop URLs such as ?category=shirt). Filled in automatically when left empty.</summary>
-    [StringLength(80)]
-    [RegularExpression(@"^[a-z0-9]+(-[a-z0-9]+)*$", ErrorMessage = "Use lowercase letters, digits and single dashes only (e.g. t-shirt).")]
-    [Display(Name = "URL name (slug)")]
-    public string? Slug { get; set; }
+    [Required, StringLength(20)]
+    [RegularExpression(@"^[A-Za-z0-9_\-]+$", ErrorMessage = "Use letters, digits, dashes or underscores only (e.g. SHIRT).")]
+    [Display(Name = "Category code")]
+    public string CategoryCode { get; set; } = "";
+
+    [Display(Name = "Sort order")]
+    public int SortOrder { get; set; }
 }

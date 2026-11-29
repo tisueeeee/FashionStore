@@ -21,10 +21,17 @@
     </div>
 
     <div class="form-group">
-      <label asp-for="Slug"></label>
-      <input asp-for="Slug" class="form-control" placeholder="filled in automatically" />
-      <span class="hint">Used in shop web addresses, e.g. <code>?category=jackets</code>. Leave empty to create it from the name.@(isEdit ? " Changing it changes the web address of this category." : "")</span>
-      <span asp-validation-for="Slug" class="field-error"></span>
+      <label asp-for="CategoryCode"></label>
+      <input asp-for="CategoryCode" class="form-control" placeholder="e.g. JACKET" style="text-transform:uppercase" />
+      <span class="hint">A unique code used in shop web addresses (e.g. <code>?category=JACKET</code>). Max 20 characters.</span>
+      <span asp-validation-for="CategoryCode" class="field-error"></span>
+    </div>
+
+    <div class="form-group">
+      <label asp-for="SortOrder"></label>
+      <input asp-for="SortOrder" class="form-control" type="number" min="0" placeholder="0" />
+      <span class="hint">Controls display order in category lists and menus (lowest number appears first).</span>
+      <span asp-validation-for="SortOrder" class="field-error"></span>
     </div>
 
     <button type="submit" class="btn btn-primary">Save</button>

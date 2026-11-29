@@ -9,7 +9,7 @@
 <div class="breadcrumb">
   <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
   <a asp-action="Index">Shop</a><span class="sep">/</span>
-  <a asp-action="Index" asp-route-category="@Model.CategorySlug">@Model.CategoryName</a><span class="sep">/</span>
+  <a asp-action="Index" asp-route-category="@Model.CategoryCode">@Model.CategoryName</a><span class="sep">/</span>
   <a asp-action="Index" asp-route-brand="@Model.Brand">@Model.Brand</a><span class="sep">/</span>
   <span class="current">@Model.Name</span>
 </div>
@@ -85,7 +85,7 @@
 
         <div class="form-actions-detail">
           <button type="submit" class="btn btn-primary add-to-cart-btn">🛒 Add to Cart</button>
-          <a asp-action="Index" asp-route-category="@Model.CategorySlug" class="btn btn-outline">← Back</a>
+          <a asp-action="Index" asp-route-category="@Model.CategoryCode" class="btn btn-outline">← Back</a>
         </div>
       </form>
     }

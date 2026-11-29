@@ -52,7 +52,7 @@ IF NOT EXISTS (SELECT 1 FROM Products WHERE VendorId = @vid1 AND Name = N'Black 
 BEGIN
     DECLARE @p1 INT;
     INSERT INTO Products (VendorId, CategoryId, Name, Description, ImagePath, IsActive, CreatedAt, UpdatedAt)
-    VALUES (@vid1, (SELECT Id FROM Categories WHERE Slug = N'shirt'), N'Black Beauty Tapped Tee',
+    VALUES (@vid1, (SELECT Id FROM Categories WHERE CategoryCode = N'SHIRT'), N'Black Beauty Tapped Tee',
             N'Loose fit cutting
 100% polyester
 Embroidery, emboss and normal printing
@@ -74,7 +74,7 @@ IF NOT EXISTS (SELECT 1 FROM Products WHERE VendorId = @vid1 AND Name = N'Hype t
 BEGIN
     DECLARE @p12 INT;
     INSERT INTO Products (VendorId, CategoryId, Name, Description, ImagePath, IsActive, CreatedAt, UpdatedAt)
-    VALUES (@vid1, (SELECT Id FROM Categories WHERE Slug = N'pants'), N'Hype the Cotton Wreath Baggy Sweatpants Black',
+    VALUES (@vid1, (SELECT Id FROM Categories WHERE CategoryCode = N'PANTS'), N'Hype the Cotton Wreath Baggy Sweatpants Black',
             N'Crafted from premium 100% cotton, these baggy sweatpants deliver effortless comfort with a distinctly relaxed silhouette. The open leg hem and generous fit provide unrestricted movement, while functional side pockets add practical versatility. An elastic waistband with drawstring ensures a secure, customizable fit. Featuring the iconic Cotton Wreath print, these Portuguese-made pants combine heritage craftsmanship with contemporary style. Machine wash normal for easy care.', N'/uploads/products/prod_69d8311a6af792.19961884.png',
             1, DATEADD(HOUR,-8,CONVERT(datetime2,'2026-04-10 07:07:06')), DATEADD(HOUR,-8,CONVERT(datetime2,'2026-04-10 07:07:06')));
     SET @p12 = SCOPE_IDENTITY();
@@ -109,7 +109,7 @@ IF NOT EXISTS (SELECT 1 FROM Products WHERE VendorId = @vid2 AND Name = N'STONE 
 BEGIN
     DECLARE @p2 INT;
     INSERT INTO Products (VendorId, CategoryId, Name, Description, ImagePath, IsActive, CreatedAt, UpdatedAt)
-    VALUES (@vid2, (SELECT Id FROM Categories WHERE Slug = N'shirt'), N'STONE ISLAND SHORT',
+    VALUES (@vid2, (SELECT Id FROM Categories WHERE CategoryCode = N'SHIRT'), N'STONE ISLAND SHORT',
             N'Designed for effortless layering, this regular-fit jacket features a hooded neckline, full zip closure, and long sleeves. Its light-colored, minimalist look with subtle black accent detailing makes it a versatile streetwear option for casual, everyday wear. With streamlined lines and a neutral pale sage green tone, this jacket embodies a.', N'/uploads/products/prod_69c60c058a5569.05998332.png',
             1, DATEADD(HOUR,-8,CONVERT(datetime2,'2026-03-26 10:14:19')), DATEADD(HOUR,-8,CONVERT(datetime2,'2026-03-27 13:17:59')));
     SET @p2 = SCOPE_IDENTITY();
@@ -126,7 +126,7 @@ IF NOT EXISTS (SELECT 1 FROM Products WHERE VendorId = @vid2 AND Name = N'STONE 
 BEGIN
     DECLARE @p4 INT;
     INSERT INTO Products (VendorId, CategoryId, Name, Description, ImagePath, IsActive, CreatedAt, UpdatedAt)
-    VALUES (@vid2, (SELECT Id FROM Categories WHERE Slug = N'pants'), N'STONE ISLAND SS26 TROUSERS 26SS-46 / BLACK',
+    VALUES (@vid2, (SELECT Id FROM Categories WHERE CategoryCode = N'PANTS'), N'STONE ISLAND SS26 TROUSERS 26SS-46 / BLACK',
             N'Dense Nylon-TC Hand Sprayed Reflective Pants
 Loose fit
 Made of nylon fabric
@@ -169,7 +169,7 @@ IF NOT EXISTS (SELECT 1 FROM Products WHERE VendorId = @vid3 AND Name = N'Oversi
 BEGIN
     DECLARE @p3 INT;
     INSERT INTO Products (VendorId, CategoryId, Name, Description, ImagePath, IsActive, CreatedAt, UpdatedAt)
-    VALUES (@vid3, (SELECT Id FROM Categories WHERE Slug = N'shirt'), N'Oversized Distressed Logo-Embroidered Printed Cotton-Jersey T-Shirt',
+    VALUES (@vid3, (SELECT Id FROM Categories WHERE CategoryCode = N'SHIRT'), N'Oversized Distressed Logo-Embroidered Printed Cotton-Jersey T-Shirt',
             N'Designed for a vintage feel, Balenciaga''s T-shirt has artful fading throughout. The front features the brand name embroidered in a tiny font, while the back has a magnified version printed across the shoulders. Note the minor distressing along the hem and crewneck, adding to its loveworn vibe.', N'/uploads/products/prod_69c611630c0569.33657119.png',
             1, DATEADD(HOUR,-8,CONVERT(datetime2,'2026-03-26 10:14:19')), DATEADD(HOUR,-8,CONVERT(datetime2,'2026-04-10 11:04:52')));
     SET @p3 = SCOPE_IDENTITY();
@@ -186,7 +186,7 @@ IF NOT EXISTS (SELECT 1 FROM Products WHERE VendorId = @vid3 AND Name = N'Balenc
 BEGIN
     DECLARE @p6 INT;
     INSERT INTO Products (VendorId, CategoryId, Name, Description, ImagePath, IsActive, CreatedAt, UpdatedAt)
-    VALUES (@vid3, (SELECT Id FROM Categories WHERE Slug = N'pants'), N'Balenciaga Men Cotton twill cargo pants',
+    VALUES (@vid3, (SELECT Id FROM Categories WHERE CategoryCode = N'PANTS'), N'Balenciaga Men Cotton twill cargo pants',
             N'These cotton twill pants from Balenciaga will add a contemporary edge to your edit. The style is made to a cargo silhouette with jaunty flap pockets and distressed accents.', N'/uploads/products/prod_69c6147e7250e3.85452844.png',
             1, DATEADD(HOUR,-8,CONVERT(datetime2,'2026-03-26 10:14:19')), DATEADD(HOUR,-8,CONVERT(datetime2,'2026-03-27 13:24:14')));
     SET @p6 = SCOPE_IDENTITY();
@@ -203,7 +203,7 @@ IF NOT EXISTS (SELECT 1 FROM Products WHERE VendorId = @vid3 AND Name = N'Balenc
 BEGIN
     DECLARE @p7 INT;
     INSERT INTO Products (VendorId, CategoryId, Name, Description, ImagePath, IsActive, CreatedAt, UpdatedAt)
-    VALUES (@vid3, (SELECT Id FROM Categories WHERE Slug = N'dress'), N'Balenciaga Embroidered stretch-cotton jersey maxi dress Women',
+    VALUES (@vid3, (SELECT Id FROM Categories WHERE CategoryCode = N'DRESS'), N'Balenciaga Embroidered stretch-cotton jersey maxi dress Women',
             N'Simple and elegant, this Balenciaga T-shirt maxi dress is crafted from stretchy cotton jersey to a figure-hugging silhouette. The flared design is finished with a double crewneck, ripped-out effect, and logo embroidery.', N'/uploads/products/prod_69c6151e110cf7.85166585.png',
             1, DATEADD(HOUR,-8,CONVERT(datetime2,'2026-03-26 10:14:19')), DATEADD(HOUR,-8,CONVERT(datetime2,'2026-04-10 11:05:16')));
     SET @p7 = SCOPE_IDENTITY();
@@ -238,7 +238,7 @@ IF NOT EXISTS (SELECT 1 FROM Products WHERE VendorId = @vid4 AND Name = N'Wells 
 BEGIN
     DECLARE @p8 INT;
     INSERT INTO Products (VendorId, CategoryId, Name, Description, ImagePath, IsActive, CreatedAt, UpdatedAt)
-    VALUES (@vid4, (SELECT Id FROM Categories WHERE Slug = N'dress'), N'Wells pleated cotton-blend poplin midi dress',
+    VALUES (@vid4, (SELECT Id FROM Categories WHERE CategoryCode = N'DRESS'), N'Wells pleated cotton-blend poplin midi dress',
             N'STAUD''s ''Wells'' dress is the kind you''ll want to wear all summer long. Made from cotton-blend poplin, it has a paneled, corset-inspired bodice that flares out to a swishy midi hem. Wear yours with neutral accessories.', N'/uploads/products/prod_69c6162c703004.71474554.png',
             1, DATEADD(HOUR,-8,CONVERT(datetime2,'2026-03-26 10:14:19')), DATEADD(HOUR,-8,CONVERT(datetime2,'2026-03-27 13:31:24')));
     SET @p8 = SCOPE_IDENTITY();
@@ -255,7 +255,7 @@ IF NOT EXISTS (SELECT 1 FROM Products WHERE VendorId = @vid4 AND Name = N'Asymme
 BEGIN
     DECLARE @p10 INT;
     INSERT INTO Products (VendorId, CategoryId, Name, Description, ImagePath, IsActive, CreatedAt, UpdatedAt)
-    VALUES (@vid4, (SELECT Id FROM Categories WHERE Slug = N'dress'), N'Asymmetric ribbed wool turtleneck midi dress',
+    VALUES (@vid4, (SELECT Id FROM Categories WHERE CategoryCode = N'DRESS'), N'Asymmetric ribbed wool turtleneck midi dress',
             N'Fabrics take on an ethereal quality in Alaïa''s expert hands. This midi dress is made from ribbed wool that''s artfully gathered through the waist and fans out to a fluttering asymmetric hem.', N'/uploads/products/prod_69d829e99665e5.78959130.png',
             1, DATEADD(HOUR,-8,CONVERT(datetime2,'2026-04-10 06:36:25')), DATEADD(HOUR,-8,CONVERT(datetime2,'2026-04-10 11:04:41')));
     SET @p10 = SCOPE_IDENTITY();
@@ -290,7 +290,7 @@ IF NOT EXISTS (SELECT 1 FROM Products WHERE VendorId = @vid5 AND Name = N'Melie 
 BEGIN
     DECLARE @p9 INT;
     INSERT INTO Products (VendorId, CategoryId, Name, Description, ImagePath, IsActive, CreatedAt, UpdatedAt)
-    VALUES (@vid5, (SELECT Id FROM Categories WHERE Slug = N'dress'), N'Melie shirred paneled pleated organic cotton-poplin midi dress',
+    VALUES (@vid5, (SELECT Id FROM Categories WHERE CategoryCode = N'DRESS'), N'Melie shirred paneled pleated organic cotton-poplin midi dress',
             N'Effortlessly romantic and feminine, DÔEN is renowned for its vintage-inspired designs that are easy to wear. Made from breathable organic cotton-poplin, the ''Melie'' dress has a smocked bodice with a boat neckline and a skirt that flares out into pleats. Style it with sandals for a romantic summer evening look.', N'/uploads/products/prod_69c6179c217008.37434569.png',
             1, DATEADD(HOUR,-8,CONVERT(datetime2,'2026-03-26 10:14:19')), DATEADD(HOUR,-8,CONVERT(datetime2,'2026-03-27 13:37:32')));
     SET @p9 = SCOPE_IDENTITY();
@@ -307,7 +307,7 @@ IF NOT EXISTS (SELECT 1 FROM Products WHERE VendorId = @vid5 AND Name = N'La Rob
 BEGIN
     DECLARE @p11 INT;
     INSERT INTO Products (VendorId, CategoryId, Name, Description, ImagePath, IsActive, CreatedAt, UpdatedAt)
-    VALUES (@vid5, (SELECT Id FROM Categories WHERE Slug = N'dress'), N'La Robe Saudade voile maxi dress',
+    VALUES (@vid5, (SELECT Id FROM Categories WHERE CategoryCode = N'DRESS'), N'La Robe Saudade voile maxi dress',
             N'The La Robe Saudade dress is a maxi-length take on a standout style from Jacquemus'' L''Annee 1997 runway show. This figure-skimming style in black voile has a draped neckline, strappy open back and one-sided ruching.
 
 Material: 88% viscose, 12% polyamide
@@ -328,6 +328,16 @@ Adjustable shoulder straps', N'/uploads/products/prod_69d82fc5197e63.78370152.pn
         (@p11, N'LG11-XL', N'XL', N'Standard', 998.88, 6, 1);
 END
 
+
+UPDATE p
+SET p.Price = ISNULL(s.MinPrice, 0),
+    p.StockQty = ISNULL(s.TotalStock, 0)
+FROM Products p
+CROSS APPLY (
+    SELECT MIN(Price) AS MinPrice, SUM(StockQuantity) AS TotalStock
+    FROM ProductSkus
+    WHERE ProductId = p.Id AND IsActive = 1
+) s;
 
 COMMIT TRANSACTION;
 

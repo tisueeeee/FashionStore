@@ -27,7 +27,7 @@ public class HomeController : Controller
     {
         Featured = await ShopQueries.Visible(_db).AsNoTracking()
             .OrderByDescending(p => p.CreatedAt).Take(8).ToCards().ToListAsync(),
-        Categories = await _db.Categories.AsNoTracking().OrderBy(c => c.Name)
-            .Select(c => new ShopFilterOption { Value = c.Slug, Label = c.Name }).ToListAsync()
+        Categories = await _db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
+            .Select(c => new ShopFilterOption { Value = c.CategoryCode, Label = c.Name }).ToListAsync()
     });
 }

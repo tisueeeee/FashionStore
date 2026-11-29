@@ -32,10 +32,11 @@ public class AdminCategoriesController : Controller
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var rows = await _db.Categories.AsNoTracking().OrderBy(c => c.Name)
+        var rows = await _db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
             .Select(c => new CategoryRowViewModel
             {
-                Id = c.Id, Name = c.Name, Slug = c.Slug,
+                Id = c.Id, Name = c.Name, CategoryCode = c.CategoryCode, SortOrder = c.SortOrder,
+                CreatedAt = c.CreatedAt, UpdatedAt = c.UpdatedAt,
                 ProductCount = c.Products.Count,
                 VendorCount = c.Products.Select(p => p.VendorId).Distinct().Count()
             }).ToListAsync();
@@ -52,12 +53,19 @@ public class AdminCategoriesController : Controller
         await ValidateAsync(model, null);
         if (!ModelState.IsValid) return View("Form", model);
 
-        var category = new Category { Name = model.Name.Trim(), Slug = model.Slug! };
+        var category = new Category
+        {
+            Name = model.Name.Trim(),
+            CategoryCode = model.CategoryCode.Trim().ToUpperInvariant(),
+            SortOrder = model.SortOrder,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = null
+        };
         _db.Categories.Add(category);
         try { await _db.SaveChangesAsync(); }
         catch (DbUpdateException)
         {
-            ModelState.AddModelError("", "That name or URL name is already used by another category.");
+            ModelState.AddModelError("", "That name or category code is already used by another category.");
             return View("Form", model);
         }
 
@@ -71,7 +79,13 @@ public class AdminCategoriesController : Controller
     {
         var c = await _db.Categories.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (c == null) return NotFound();
-        return View("Form", new CategoryFormViewModel { Id = c.Id, Name = c.Name, Slug = c.Slug });
+        return View("Form", new CategoryFormViewModel
+        {
+            Id = c.Id,
+            Name = c.Name,
+            CategoryCode = c.CategoryCode,
+            SortOrder = c.SortOrder
+        });
     }
 
     [HttpPost("{id:int}/edit")]
@@ -85,11 +99,13 @@ public class AdminCategoriesController : Controller
         if (!ModelState.IsValid) return View("Form", model);
 
         c.Name = model.Name.Trim();
-        c.Slug = model.Slug!;
+        c.CategoryCode = model.CategoryCode.Trim().ToUpperInvariant();
+        c.SortOrder = model.SortOrder;
+        c.UpdatedAt = DateTime.UtcNow;
         try { await _db.SaveChangesAsync(); }
         catch (DbUpdateException)
         {
-            ModelState.AddModelError("", "That name or URL name is already used by another category.");
+            ModelState.AddModelError("", "That name or category code is already used by another category.");
             return View("Form", model);
         }
 
@@ -122,39 +138,24 @@ public class AdminCategoriesController : Controller
     private async Task ValidateAsync(CategoryFormViewModel model, int? existingId)
     {
         model.Name = (model.Name ?? "").Trim();
-        if (string.IsNullOrWhiteSpace(model.Slug)) model.Slug = Slugify(model.Name);
+        model.CategoryCode = (model.CategoryCode ?? "").Trim().ToUpperInvariant();
 
-        if (string.IsNullOrEmpty(model.Slug))
+        if (string.IsNullOrWhiteSpace(model.CategoryCode))
         {
-            ModelState.Remove(nameof(model.Slug));
-            ModelState.AddModelError(nameof(model.Slug), "Please type a URL name using letters and digits (e.g. t-shirt).");
-            return;
+            ModelState.AddModelError(nameof(model.CategoryCode), "Please type a category code (e.g. SHIRT).");
         }
-        // the slug may have just been generated, so re-check it ourselves
-        ModelState.Remove(nameof(model.Slug));
-        if (!System.Text.RegularExpressions.Regex.IsMatch(model.Slug, @"^[a-z0-9]+(-[a-z0-9]+)*$"))
-            ModelState.AddModelError(nameof(model.Slug), "Use lowercase letters, digits and single dashes only (e.g. t-shirt).");
+        else if (model.CategoryCode.Length > 20)
+        {
+            ModelState.AddModelError(nameof(model.CategoryCode), "Category code cannot exceed 20 characters.");
+        }
+        else if (!System.Text.RegularExpressions.Regex.IsMatch(model.CategoryCode, @"^[A-Za-z0-9_\-]+$"))
+        {
+            ModelState.AddModelError(nameof(model.CategoryCode), "Use letters, digits, dashes or underscores only (e.g. SHIRT).");
+        }
 
         if (await _db.Categories.AnyAsync(c => c.Name == model.Name && (existingId == null || c.Id != existingId)))
             ModelState.AddModelError(nameof(model.Name), "A category with this name already exists.");
-        if (await _db.Categories.AnyAsync(c => c.Slug == model.Slug && (existingId == null || c.Id != existingId)))
-            ModelState.AddModelError(nameof(model.Slug), "That URL name is already used.");
-    }
-
-    private static string Slugify(string text)
-    {
-        var sb = new StringBuilder();
-        var pendingDash = false;
-        foreach (var ch in text.Trim().ToLowerInvariant())
-        {
-            if (ch is >= 'a' and <= 'z' or >= '0' and <= '9')
-            {
-                if (pendingDash && sb.Length > 0) sb.Append('-');
-                sb.Append(ch);
-                pendingDash = false;
-            }
-            else pendingDash = true;
-        }
-        return sb.ToString();
+        if (!string.IsNullOrEmpty(model.CategoryCode) && await _db.Categories.AnyAsync(c => c.CategoryCode == model.CategoryCode && (existingId == null || c.Id != existingId)))
+            ModelState.AddModelError(nameof(model.CategoryCode), "That category code is already used.");
     }
 }
