@@ -1,5 +1,6 @@
 @model PromotionFormViewModel
 @inject Microsoft.Extensions.Options.IOptions<FashionStore.Options.AppOptions> App
+@inject ILocalTime Time
 @{
   // The same form serves vendors (their own shop) and admins (site-wide, paid by the platform).
   var platform = ViewData["IsPlatform"] is true;
@@ -7,6 +8,10 @@
   var isEdit = Model.Id.HasValue;
   var cur = App.Value.CurrencySymbol;
   var isPercent = Model.DiscountType == DiscountType.Percentage;
+  var todayStr = Time.Now.Date.ToString("yyyy-MM-dd");
+  var startMinAttr = isEdit ? "2000-01-01" : todayStr;
+  var endMinDate = !isEdit && Model.StartDate.Date < Time.Now.Date ? Time.Now.Date : (Model.StartDate.Year >= 2000 ? Model.StartDate.Date : Time.Now.Date);
+  var endMinAttr = !isEdit && endMinDate < Time.Now.Date ? todayStr : endMinDate.ToString("yyyy-MM-dd");
   ViewData["Title"] = isEdit ? "Edit promotion" : "New promotion";
 }
 <div class="page-head">
@@ -153,13 +158,14 @@
       <div class="form-row">
         <div class="form-group">
           <label asp-for="StartDate"></label>
-          <input asp-for="StartDate" type="date" />
+          <input asp-for="StartDate" type="date" min="@startMinAttr" max="2100-12-31" required />
+          <span class="hint">@(isEdit ? "Inclusive start date (local store time)." : "Inclusive start date (cannot be in the past).")</span>
           <span asp-validation-for="StartDate" class="field-error"></span>
         </div>
         <div class="form-group">
           <label asp-for="EndDate"></label>
-          <input asp-for="EndDate" type="date" />
-          <span class="hint">The code still works on this whole day.</span>
+          <input asp-for="EndDate" type="date" min="@endMinAttr" max="2100-12-31" required />
+          <span class="hint">The code still works on this whole day (must be on or after the start date).</span>
           <span asp-validation-for="EndDate" class="field-error"></span>
         </div>
       </div>
@@ -220,3 +226,43 @@
     })();
   </script>
 }
+<script>
+  (function () {
+    var startEl = document.getElementById('StartDate');
+    var endEl = document.getElementById('EndDate');
+    if (!startEl || !endEl) return;
+
+    var isEdit = @(isEdit ? "true" : "false");
+    var today = '@todayStr';
+
+    function validateDates() {
+      startEl.setCustomValidity('');
+      endEl.setCustomValidity('');
+
+      var startVal = startEl.value;
+      var endVal = endEl.value;
+
+      if (!isEdit && startVal && startVal < today) {
+        startEl.setCustomValidity('Start date cannot be in the past.');
+      }
+
+      var minEnd = (!isEdit && (!startVal || startVal < today)) ? today : (startVal || '2000-01-01');
+      endEl.min = minEnd;
+
+      if (startVal && endVal && endVal < startVal) {
+        endEl.setCustomValidity('The end date cannot be before the start date.');
+      } else if (!isEdit && endVal && endVal < today) {
+        endEl.setCustomValidity('End date cannot be in the past.');
+      }
+    }
+
+    startEl.addEventListener('change', function () {
+      if (startEl.value && endEl.value && endEl.value < startEl.value) {
+        endEl.value = startEl.value;
+      }
+      validateDates();
+    });
+    endEl.addEventListener('change', validateDates);
+    validateDates();
+  })();
+</script>
