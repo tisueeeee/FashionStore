@@ -33,7 +33,7 @@
     <textarea asp-for="Description" rows="5"></textarea>
     <span asp-validation-for="Description" class="field-error"></span>
 
-    <partial name="_ImageUpload" model="@(new ImageUploadField { Id = "productImage", Name = "ImageFile", Label = "Product image", CurrentPath = Model.CurrentImagePath, RemoveName = "RemoveImage" })" />
+    <partial name="_ImageUpload" model="@(new ImageUploadField { Id = "productImage", Name = "ImageFile", Label = "Product image *", CurrentPath = Model.CurrentImagePath, RemoveName = "RemoveImage" })" />
     <span asp-validation-for="ImageFile" class="field-error"></span>
 
     <h2>Variants (size &amp; colour)</h2>

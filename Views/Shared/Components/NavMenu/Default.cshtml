@@ -9,15 +9,3 @@
     }
   </div>
 </li>
-@if (Model.Brands.Count > 0)
-{
-  <li class="nav-dropdown">
-    <a href="#">Brands ▾</a>
-    <div class="nav-dropdown-menu">
-      @foreach (var b in Model.Brands)
-      {
-        <a asp-controller="Shop" asp-action="Index" asp-route-brand="@b">@b</a>
-      }
-    </div>
-  </li>
-}

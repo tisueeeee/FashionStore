@@ -13,6 +13,9 @@ public class ApplicationUser : IdentityUser<int>
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>When this buyer last opened "My Orders". Drives the red dot on the nav link
+    /// (any of their VendorOrders updated after this counts as "unseen").</summary>
+    public DateTime? OrdersCheckedAt { get; set; }
 
     public Vendor? Vendor { get; set; }
     public Cart? Cart { get; set; }

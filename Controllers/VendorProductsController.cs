@@ -381,6 +381,11 @@ public class VendorProductsController : VendorAreaController
         if (!await Db.Categories.AnyAsync(c => c.Id == model.CategoryId))
             ModelState.AddModelError(nameof(model.CategoryId), "Please choose a category.");
 
+        var hasImage = model.ImageFile is { Length: > 0 }
+                       || (!string.IsNullOrEmpty(model.CurrentImagePath) && !model.RemoveImage);
+        if (!hasImage)
+            ModelState.AddModelError(nameof(model.ImageFile), "Please upload a product photo.");
+
         if (model.Skus.Count == 0)
             ModelState.AddModelError("", "Add at least one variant (size / colour).");
 

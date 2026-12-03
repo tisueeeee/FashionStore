@@ -26,8 +26,6 @@ public class HomeController : Controller
     public async Task<IActionResult> Index() => View(new HomeViewModel
     {
         Featured = await ShopQueries.Visible(_db).AsNoTracking()
-            .OrderByDescending(p => p.CreatedAt).Take(8).ToCards().ToListAsync(),
-        Categories = await _db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
-            .Select(c => new ShopFilterOption { Value = c.CategoryCode, Label = c.Name }).ToListAsync()
+            .OrderByDescending(p => p.CreatedAt).Take(8).ToCards().ToListAsync()
     });
 }

@@ -1,3 +1,10 @@
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats;
+using SixLabors.ImageSharp.Formats.Jpeg;
+using SixLabors.ImageSharp.Formats.Png;
+using SixLabors.ImageSharp.Formats.Webp;
+using SixLabors.ImageSharp.Processing;
+
 namespace FashionStore.Services;
 
 public interface IImageStorage
@@ -10,9 +17,13 @@ public interface IImageStorage
 public class ImageStorage : IImageStorage
 {
     private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
-    private static readonly string[] AllowedFolders = ["products", "logos", "avatars", "refunds"];
+    private static readonly string[] AllowedFolders = ["products", "logos", "avatars", "refunds", "reviews"];
     private const long MaxBytes = 15 * 1024 * 1024;
     private const string UrlPrefix = "/uploads/";
+
+    // A phone photo can come in at 4000x3000+ and several MB; nobody on the site needs more than this
+    // to fill a product card or a detail page, so anything bigger is shrunk down before it ever touches disk.
+    private const int MaxEdge = 1600;
 
     private readonly string _root;
 
@@ -47,13 +58,48 @@ public class ImageStorage : IImageStorage
         };
         if (!valid) return (null, "That file is not a valid image.");
 
-        var dir = System.IO.Path.Combine(_root, folder);
-        Directory.CreateDirectory(dir);
-        var name = Guid.NewGuid().ToString("N") + ext;
-        await using (var target = File.Create(System.IO.Path.Combine(dir, name)))
-            await file.CopyToAsync(target);
+        // Decode for real (catches a file that merely *starts* with the right bytes), fix the orientation
+        // a phone camera encodes in EXIF, and shrink anything bigger than we will ever display.
+        Image image;
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            image = await Image.LoadAsync(stream);
+        }
+        catch (Exception)
+        {
+            return (null, "That file is not a valid image.");
+        }
 
-        return ($"{UrlPrefix}{folder}/{name}", null);
+        using (image)
+        {
+            image.Mutate(x => x.AutoOrient());
+            if (image.Width > MaxEdge || image.Height > MaxEdge)
+            {
+                image.Mutate(x => x.Resize(new ResizeOptions
+                {
+                    Mode = ResizeMode.Max,
+                    Size = new Size(MaxEdge, MaxEdge)
+                }));
+            }
+
+            var dir = System.IO.Path.Combine(_root, folder);
+            Directory.CreateDirectory(dir);
+            var name = Guid.NewGuid().ToString("N") + ext;
+            var fullPath = System.IO.Path.Combine(dir, name);
+
+            IImageEncoder encoder = ext switch
+            {
+                ".png" => new PngEncoder(),
+                ".webp" => new WebpEncoder { Quality = 85 },
+                _ => new JpegEncoder { Quality = 85 }
+            };
+
+            await using (var target = File.Create(fullPath))
+                await image.SaveAsync(target, encoder);
+
+            return ($"{UrlPrefix}{folder}/{name}", null);
+        }
     }
 
     public void Delete(string? relativePath)
