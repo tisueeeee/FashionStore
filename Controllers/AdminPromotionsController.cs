@@ -78,11 +78,11 @@ public class AdminPromotionsController : Controller
     {
         model.Id = null;
         model.Code = (model.Code ?? "").Trim().ToUpperInvariant();
-        await ValidateAsync(model, null);
+        await PromotionValidator.ValidateAsync(_db, _time, ModelState, model, existingPromo: null);
         if (!ModelState.IsValid) return View(FormView, model);
 
         var promo = new Promotion { Scope = PromotionScope.Platform, VendorId = null, CreatedByUserId = CurrentUserId };
-        Apply(promo, model, includeLockedFields: true);
+        PromotionValidator.ApplyToEntity(promo, model, _time, includeLockedFields: true);
         _db.Promotions.Add(promo);
         try { await _db.SaveChangesAsync(); }
         catch (DbUpdateException)
@@ -131,12 +131,12 @@ public class AdminPromotionsController : Controller
         }
         else model.Code = (model.Code ?? "").Trim().ToUpperInvariant();
 
-        await ValidateAsync(model, id);
+        await PromotionValidator.ValidateAsync(_db, _time, ModelState, model, promo);
         if (model.IsLocked && model.UsageLimit.HasValue && model.UsageLimit.Value < promo.UsedCount)
             ModelState.AddModelError(nameof(model.UsageLimit), $"The code was already used {promo.UsedCount} times.");
         if (!ModelState.IsValid) return View(FormView, model);
 
-        Apply(promo, model, includeLockedFields: !model.IsLocked);
+        PromotionValidator.ApplyToEntity(promo, model, _time, includeLockedFields: !model.IsLocked);
         try { await _db.SaveChangesAsync(); }
         catch (DbUpdateException)
         {
@@ -189,34 +189,5 @@ public class AdminPromotionsController : Controller
     {
         var q = track ? _db.Promotions.AsQueryable() : _db.Promotions.AsNoTracking();
         return q.FirstOrDefaultAsync(p => p.Id == id && p.Scope == PromotionScope.Platform);
-    }
-
-    private async Task ValidateAsync(PromotionFormViewModel model, int? existingId)
-    {
-        if (model.DiscountType == DiscountType.Percentage && model.DiscountValue > 100)
-            ModelState.AddModelError(nameof(model.DiscountValue), "A percentage discount cannot be more than 100.");
-        if (model.DiscountType == DiscountType.FixedAmount)
-            model.MaxDiscountAmount = null;
-        if (model.EndDate.Date < model.StartDate.Date)
-            ModelState.AddModelError(nameof(model.EndDate), "The end date cannot be before the start date.");
-        if (await _db.Promotions.AnyAsync(p => p.Code == model.Code && (existingId == null || p.Id != existingId)))
-            ModelState.AddModelError(nameof(model.Code), "That code is already in use.");
-    }
-
-    private void Apply(Promotion promo, PromotionFormViewModel model, bool includeLockedFields)
-    {
-        if (includeLockedFields)
-        {
-            promo.Code = model.Code;
-            promo.DiscountType = model.DiscountType;
-            promo.DiscountValue = model.DiscountValue;
-            promo.MinOrderAmount = model.MinOrderAmount;
-            promo.MaxDiscountAmount = model.DiscountType == DiscountType.Percentage ? model.MaxDiscountAmount : null;
-        }
-        promo.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
-        promo.StartsAt = _time.ToUtc(model.StartDate.Date);
-        promo.EndsAt = _time.ToUtc(model.EndDate.Date.AddDays(1).AddSeconds(-1));
-        promo.UsageLimit = model.UsageLimit;
-        promo.IsActive = model.IsActive;
     }
 }

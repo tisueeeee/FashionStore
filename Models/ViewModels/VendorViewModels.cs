@@ -187,10 +187,12 @@ public class PromotionFormViewModel
     [Display(Name = "Maximum discount (optional)")]
     public decimal? MaxDiscountAmount { get; set; }
 
+    [Required(ErrorMessage = "Start date is required.")]
     [DataType(DataType.Date), DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}", ApplyFormatInEditMode = true)]
     [Display(Name = "First valid day")]
     public DateTime StartDate { get; set; }
 
+    [Required(ErrorMessage = "End date is required.")]
     [DataType(DataType.Date), DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}", ApplyFormatInEditMode = true)]
     [Display(Name = "Last valid day")]
     public DateTime EndDate { get; set; }
