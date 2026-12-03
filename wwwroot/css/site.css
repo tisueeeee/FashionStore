@@ -107,6 +107,7 @@ table { background:var(--card); border:1px solid var(--border); border-radius:va
 
 /* ───── step 4: shop, product page, cart ───── */
 .cart-badge { display:inline-block; min-width:1.3rem; padding:0 .4rem; margin-left:.2rem; border-radius:50px; background:var(--gold); color:#000; font-size:.72rem; font-weight:700; text-align:center; line-height:1.3rem; }
+.nav-dot { display:inline-block; width:.5rem; height:.5rem; border-radius:50%; background:var(--gold); margin-left:.3rem; vertical-align:middle; }
 .qty-select { max-width:140px; }
 .size-btn:disabled { opacity:.35; cursor:not-allowed; text-decoration:line-through; }
 .size-error-msg { display:none; color:#e97c6d; font-size:.85rem; margin-bottom:.75rem; }

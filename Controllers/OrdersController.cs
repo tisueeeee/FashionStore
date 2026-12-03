@@ -56,6 +56,10 @@ public class OrdersController : Controller
                 DeliveredCount = o.VendorOrders.Count(v => v.Status == FulfillmentStatus.Delivered),
                 RefundedCount = o.VendorOrders.Count(v => v.Status == FulfillmentStatus.Refunded || v.Status == FulfillmentStatus.Cancelled)
             }).ToListAsync();
+
+        // the buyer has now seen the current state of their orders, so the nav's red dot clears
+        await _db.Users.Where(u => u.Id == UserId).ExecuteUpdateAsync(s => s.SetProperty(u => u.OrdersCheckedAt, DateTime.UtcNow));
+
         return View(rows);
     }
 

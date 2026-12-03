@@ -163,14 +163,18 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 
 /* Product card */
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px,1fr)); gap: 1.5rem; }
+.product-card { display: flex; flex-direction: column; height: 100%; }
 .product-card img {
   width: 100%; aspect-ratio: 3/4; object-fit: cover;
   transition: transform .4s ease; background: var(--bg3);
 }
 .product-card:hover img { transform: scale(1.04); }
 .product-card .card-img-wrap { overflow: hidden; }
-.product-card .card-body { padding: 1rem; }
-.product-name { font-size: 1rem; font-weight: 500; margin-bottom: .35rem; color: var(--text); }
+.product-card .card-body { padding: 1rem; display: flex; flex-direction: column; flex: 1; }
+.product-name {
+  font-size: 1rem; font-weight: 500; margin-bottom: .35rem; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .product-category {
   display: inline-block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase;
   background: rgba(201,168,76,.12); color: var(--gold); padding: .15rem .6rem;
@@ -230,9 +234,33 @@ tr:hover td { background: rgba(255,255,255,.02); }
 .hero::before {
   content: '';
   position: absolute; inset: 0;
-  background: radial-gradient(ellipse at 70% 50%, rgba(201,168,76,.08) 0%, transparent 65%);
+  background: radial-gradient(ellipse at 78% 50%, rgba(201,168,76,.14) 0%, transparent 60%);
+}
+.hero::after {
+  /* a quiet gold monogram + outline on the empty right side, pure CSS, no image asset needed */
+  content: 'L';
+  position: absolute; top: 50%; right: 4%;
+  transform: translateY(-50%);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 26rem; line-height: 1; font-weight: 500;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(201,168,76,.18);
+  pointer-events: none; z-index: 0; user-select: none;
+}
+.hero-diamond {
+  position: absolute; top: 50%; right: 6%;
+  width: 360px; height: 360px;
+  transform: translateY(-50%) rotate(45deg);
+  border: 1px solid rgba(201,168,76,.22);
+  pointer-events: none; z-index: 0;
+}
+.hero-diamond::before {
+  content: '';
+  position: absolute; inset: 40px;
+  border: 1px solid rgba(201,168,76,.14);
 }
 .hero-content { position: relative; z-index: 1; max-width: 600px; }
+@media (max-width: 900px) { .hero::after, .hero-diamond { display: none; } }
 .hero-label {
   font-size: .78rem; letter-spacing: .2em; text-transform: uppercase;
   color: var(--gold); margin-bottom: 1rem; display: block;
@@ -570,7 +598,7 @@ input[name=size] { display: none; }
 .product-brand-label { font-size: .78rem; color: var(--text-muted); margin-bottom: .25rem; }
 .product-star-row    { font-size: .82rem; color: var(--gold); margin-bottom: .3rem; }
 .product-count-label { font-size: 1rem; font-family: 'Inter', sans-serif; font-weight: 400; }
-.card-btn-row        { display: flex; gap: .5rem; }
+.card-btn-row        { display: flex; gap: .5rem; margin-top: auto; padding-top: .5rem; }
 .card-btn-flex       { flex: 1; }
 
 /* ─── Product Detail extras ──────────────────────────────────────────────────── */

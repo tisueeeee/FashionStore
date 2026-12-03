@@ -98,6 +98,7 @@ public class OrderNotifier : IOrderNotifier
                 case RefundEvent.ShipmentUndone:
                     await Send(buyerMail, $"Delivery problem with order {order}: you have been refunded",
                         $"<p>We are sorry: <strong>{shop}</strong> could not complete the delivery of order <strong>{order}</strong> and cancelled the shipment.</p>"
+                        + $"<p><em>{H(r.Reason)}</em></p>"
                         + $"<p><strong>{amount}</strong> is on its way back to your card; banks usually need a few business days to show it.</p>");
                     break;
                 case RefundEvent.VendorRejected:

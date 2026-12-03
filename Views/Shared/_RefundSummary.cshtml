@@ -3,6 +3,7 @@
 @{
   var vo = Model.VendorOrder;
   var viaShop = Model.Status == RefundRequestStatus.Refunded && Model.DecidedByAdminId == null;
+  var shopInitiated = Model.Reason != null && Model.Reason.StartsWith("Shipment cancelled by the shop");
 
   // the story of the case, oldest first
   var steps = new List<(string Icon, string Text, DateTime? When)>();
@@ -35,7 +36,7 @@
     <div class="order-item-row"><span>@i.ProductName <span class="hint">(@i.Size, @i.Color) × @i.Quantity</span></span><span class="order-item-price">@Money.Format(i.UnitPrice * i.Quantity)</span></div>
   }
 
-  <div class="label-sm mt-2">What the customer says is wrong</div>
+  <div class="label-sm mt-2">@(shopInitiated ? "What went wrong (from the shop)" : "What the customer says is wrong")</div>
   <p class="mt-1" style="white-space:pre-line">@Model.Reason</p>
 
   @if (Model.Photos.Any())

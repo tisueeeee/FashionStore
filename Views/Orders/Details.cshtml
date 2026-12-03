@@ -71,7 +71,7 @@ else if (Model.Status == OrderStatus.Refunded)
   <div class="card plain mb-2">
     <h3 class="checkout-section-title">Sold by @vo.Vendor.BrandName</h3>
 
-    @if (Model.Status == OrderStatus.Paid)
+    @if (Model.Status == OrderStatus.Paid || Model.Status == OrderStatus.Refunded)
     {
       if (vo.Status == FulfillmentStatus.Refunded)
       {
@@ -89,7 +89,7 @@ else if (Model.Status == OrderStatus.Refunded)
       else if (vo.Status == FulfillmentStatus.Pending) { <p class="hint">The shop is preparing your parcel.</p> }
     }
 
-    @if (Model.Status == OrderStatus.Paid)
+    @if (Model.Status == OrderStatus.Paid || Model.Status == OrderStatus.Refunded)
     {
       if (vo.RefundRequest != null)
       {

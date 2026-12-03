@@ -1,6 +1,7 @@
 @model HomeViewModel
 @{ ViewData["Title"] = null; }
 <div class="hero">
+  <div class="hero-diamond" aria-hidden="true"></div>
   <div class="container">
     <div class="hero-content">
       <span class="hero-label">New Collection @DateTime.Now.Year</span>
@@ -16,27 +17,6 @@
     </div>
   </div>
 </div>
-
-@if (Model.Categories.Count > 0)
-{
-  <section class="category-section">
-    <div class="container">
-      <div class="category-grid">
-        @foreach (var c in Model.Categories)
-        {
-          var icon = c.Value switch { "shirt" => "👔", "pants" => "👖", "dress" => "👗", _ => "🏷️" };
-          <a asp-controller="Shop" asp-action="Index" asp-route-category="@c.Value" class="card category-card-link">
-            <div class="card-body category-card-body">
-              <div class="category-icon">@icon</div>
-              <div class="category-label">@c.Label</div>
-              <div class="category-sub">Shop @c.Label.ToLower()</div>
-            </div>
-          </a>
-        }
-      </div>
-    </div>
-  </section>
-}
 
 <section class="featured-section">
   <div class="container">
