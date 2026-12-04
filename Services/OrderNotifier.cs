@@ -15,6 +15,8 @@ public interface IOrderNotifier
     Task ShipmentAsync(int vendorOrderId);
     /// <summary>Tells the people involved in a refund request what just happened.</summary>
     Task RefundAsync(int refundRequestId, RefundEvent what);
+    /// <summary>Tells the vendor by email when a customer posts or updates a product review.</summary>
+    Task ReviewAsync(int reviewId, bool isUpdated);
 }
 
 /// <summary>Email notifications. Sending is best-effort: a failed email never breaks the action that caused it.
@@ -128,6 +130,36 @@ public class OrderNotifier : IOrderNotifier
             }
         }
         catch (Exception ex) { _logger.LogWarning(ex, "Refund email for request {Id} was not sent", refundRequestId); }
+    }
+
+    public async Task ReviewAsync(int reviewId, bool isUpdated)
+    {
+        try
+        {
+            var r = await _db.Reviews.AsNoTracking()
+                .Include(x => x.User)
+                .Include(x => x.Photos)
+                .Include(x => x.Product).ThenInclude(p => p.Vendor).ThenInclude(v => v.User)
+                .FirstOrDefaultAsync(x => x.Id == reviewId);
+            if (r == null) return;
+
+            var shopMail = r.Product.Vendor.ContactEmail ?? r.Product.Vendor.User.Email;
+            var action = isUpdated ? "updated their review" : "left a new review";
+            var subject = isUpdated
+                ? $"Updated {r.Rating}-star review on {r.Product.Name}"
+                : $"New {r.Rating}-star review on {r.Product.Name}";
+
+            var stars = new string('★', r.Rating) + new string('☆', 5 - r.Rating);
+            var body = $"<p>Hi <strong>{H(r.Product.Vendor.BrandName)}</strong>,</p>"
+                     + $"<p><strong>{H(r.User.FullName)}</strong> {action} on <strong>{H(r.Product.Name)}</strong>.</p>"
+                     + $"<p>Rating: <strong>{stars} ({r.Rating}/5)</strong></p>"
+                     + (string.IsNullOrWhiteSpace(r.Comment) ? "" : $"<p>Comment: <em>{H(r.Comment)}</em></p>")
+                     + (r.Photos.Count > 0 ? $"<p>Attached photos: {r.Photos.Count}</p>" : "")
+                     + "<p>You can view all reviews on the product page in your shop.</p>";
+
+            await Send(shopMail, subject, body);
+        }
+        catch (Exception ex) { _logger.LogWarning(ex, "Review notification email for review {Id} was not sent", reviewId); }
     }
 
     private async Task Send(string? to, string subject, string html)

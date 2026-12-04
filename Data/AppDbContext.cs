@@ -13,6 +13,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductSku> ProductSkus => Set<ProductSku>();
     public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<ReviewPhoto> ReviewPhotos => Set<ReviewPhoto>();
     public DbSet<Promotion> Promotions => Set<Promotion>();
     public DbSet<Cart> Carts => Set<Cart>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
@@ -98,6 +99,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         {
             e.HasIndex(r => new { r.ProductId, r.UserId }).IsUnique(); // one review per buyer per product
             e.ToTable(t => t.HasCheckConstraint("CK_Reviews_Rating", "[Rating] BETWEEN 1 AND 5"));
+            e.HasMany(r => r.Photos).WithOne(p => p.Review).HasForeignKey(p => p.ReviewId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         // ── Promotions ──

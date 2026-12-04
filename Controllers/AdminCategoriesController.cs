@@ -30,9 +30,14 @@ public class AdminCategoriesController : Controller
     private int CurrentUserId => int.Parse(_users.GetUserId(User)!);
 
     [HttpGet("")]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? q)
     {
-        var rows = await _db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
+        q = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
+        var query = _db.Categories.AsNoTracking();
+        if (q != null)
+            query = query.Where(c => c.Name.Contains(q) || c.CategoryCode.Contains(q));
+
+        var rows = await query.OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
             .Select(c => new CategoryRowViewModel
             {
                 Id = c.Id, Name = c.Name, CategoryCode = c.CategoryCode, SortOrder = c.SortOrder,
@@ -40,6 +45,8 @@ public class AdminCategoriesController : Controller
                 ProductCount = c.Products.Count,
                 VendorCount = c.Products.Select(p => p.VendorId).Distinct().Count()
             }).ToListAsync();
+
+        ViewBag.Search = q;
         return View(rows);
     }
 
