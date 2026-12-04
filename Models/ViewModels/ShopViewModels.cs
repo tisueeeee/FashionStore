@@ -74,29 +74,19 @@ public class ReviewInputModel
     [StringLength(2000)]
     public string? Comment { get; set; }
 
-<<<<<<< HEAD
-    /// <summary>A photo of the product as received. Required when writing a new review; optional when
-    /// updating one that already has a photo (the old photo is kept unless a new one is chosen).</summary>
-    public IFormFile? Photo { get; set; }
-
-    /// <summary>Set by the GET action when the reviewer already has a saved photo, so the view knows
-    /// the upload is optional this time and can show a thumbnail of what is already on file.</summary>
-    public string? ExistingImagePath { get; set; }
-=======
     public List<IFormFile>? Photos { get; set; }
     public List<string> ExistingPhotos { get; set; } = new();
     public List<string> RemovePhotos { get; set; } = new();
->>>>>>> e6bc9aa (Add category search, review photos, and vendor review email notifications)
 }
+    /// <summary>Why the review box looks the way it does.</summary>
+    public enum ReviewState { LoginRequired, OwnProduct, NotPurchased, AwaitingDelivery, CanReview }
 
-/// <summary>Why the review box looks the way it does.</summary>
-public enum ReviewState { LoginRequired, OwnProduct, NotPurchased, AwaitingDelivery, CanReview }
-
-public class ProductDetailsViewModel
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = "";
-    public string? Description { get; set; }
+    public class ProductDetailsViewModel
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public string? Description { get; set; }
+  
     public string? ImagePath { get; set; }
     public string CategoryName { get; set; } = "";
     public string CategoryCode { get; set; } = "";
@@ -109,7 +99,7 @@ public class ProductDetailsViewModel
     public ReviewInputModel MyReview { get; set; } = new();
     public bool HasMyReview { get; set; }
     public List<ProductCardViewModel> Related { get; set; } = new();
-}
+    }
 
 // ───── Cart ─────
 public class CartLineViewModel
