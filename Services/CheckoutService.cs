@@ -3,7 +3,9 @@ using FashionStore.Data;
 using FashionStore.Models.Entities;
 using FashionStore.Models.Enums;
 using FashionStore.Models.ViewModels;
+using FashionStore.Options;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FashionStore.Services;
 
@@ -24,12 +26,14 @@ public class CheckoutService : ICheckoutService
     private readonly AppDbContext _db;
     private readonly ICartService _cart;
     private readonly IPaymentService _payments;
+    private readonly InstallmentOptions _installments;
 
-    public CheckoutService(AppDbContext db, ICartService cart, IPaymentService payments)
+    public CheckoutService(AppDbContext db, ICartService cart, IPaymentService payments, IOptions<InstallmentOptions> installments)
     {
         _db = db;
         _cart = cart;
         _payments = payments;
+        _installments = installments.Value;
     }
 
     public async Task<CheckoutPreview> PreviewAsync(int userId, IEnumerable<string> codes)
@@ -56,6 +60,18 @@ public class CheckoutService : ICheckoutService
 
         if (cart.IsEmpty) return (null, "Your cart is empty.");
         if (cart.HasProblems) return (null, "Some items in your cart are sold out or low on stock. Please fix them first.");
+
+        var pricing = preview.Pricing;
+        var useInstallment = form.PaymentPlan == PaymentPlanType.Installment && pricing.GrandTotal > 0;
+        if (useInstallment)
+        {
+            if (!_installments.Enabled)
+                return (null, "Installment payments are currently disabled.");
+            if (pricing.GrandTotal < _installments.MinimumOrderAmount)
+                return (null, $"Installment plans require a minimum order total of {Money.Format(_installments.MinimumOrderAmount)}.");
+            if (!_installments.SupportedMonths.Contains(form.InstallmentMonths))
+                return (null, "Please choose a valid installment plan.");
+        }
 
         var vendorIds = cart.Groups.Select(g => g.VendorId).ToList();
         if (await _db.Vendors.AnyAsync(v => v.UserId == userId && vendorIds.Contains(v.Id)))
@@ -103,9 +119,9 @@ public class CheckoutService : ICheckoutService
             return (null, "An item in your cart was just reserved or purchased by another customer. Please review your cart.");
         }
 
-        var pricing = preview.Pricing;
         for (var attempt = 0; attempt < 3; attempt++)
         {
+            var now = DateTime.UtcNow;
             var order = new Order
             {
                 OrderNumber = NewOrderNumber(),
@@ -121,8 +137,37 @@ public class CheckoutService : ICheckoutService
                 PlatformPromotionId = pricing.PlatformPromo?.Id,
                 PlatformDiscount = pricing.PlatformDiscount,
                 Status = OrderStatus.PendingPayment,
+                PaymentPlan = useInstallment ? PaymentPlanType.Installment : PaymentPlanType.Full,
+                InstallmentMonths = useInstallment ? form.InstallmentMonths : 1,
                 ReservationExpiresAt = expiresAt
             };
+
+            if (useInstallment)
+            {
+                var schedule = InstallmentCalculator.BuildSchedule(
+                    pricing.GrandTotal, form.InstallmentMonths, _installments.IntervalDays, now);
+                var plan = new InstallmentPlan
+                {
+                    TotalAmount = pricing.GrandTotal,
+                    InstallmentCount = schedule.Count,
+                    PaidCount = 0,
+                    PaidAmount = 0m,
+                    Status = InstallmentPlanStatus.Active,
+                    CreatedAt = now
+                };
+                foreach (var line in schedule)
+                {
+                    plan.Installments.Add(new Installment
+                    {
+                        InstallmentNumber = line.Number,
+                        Amount = line.Amount,
+                        DueDate = line.DueDateUtc,
+                        Status = InstallmentStatus.Pending,
+                        CreatedAt = now
+                    });
+                }
+                order.InstallmentPlan = plan;
+            }
 
             foreach (var g in pricing.Groups)
             {

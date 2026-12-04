@@ -35,7 +35,10 @@ public class AdminOrdersController : Controller
                 Id = o.Id, OrderNumber = o.OrderNumber, BuyerName = o.Buyer.FullName, BuyerEmail = o.Buyer.Email ?? "",
                 CreatedAt = o.CreatedAt, ShopCount = o.VendorOrders.Count,
                 ItemCount = o.VendorOrders.SelectMany(v => v.Items).Sum(i => (int?)i.Quantity) ?? 0,
-                GrandTotal = o.GrandTotal, PlatformDiscount = o.PlatformDiscount, Status = o.Status
+                GrandTotal = o.GrandTotal, PlatformDiscount = o.PlatformDiscount, Status = o.Status,
+                PaymentPlan = o.PaymentPlan,
+                InstallmentsPaid = o.InstallmentPlan != null ? o.InstallmentPlan.PaidCount : (int?)null,
+                InstallmentCount = o.InstallmentPlan != null ? o.InstallmentPlan.InstallmentCount : (int?)null
             }).ToListAsync();
 
         return View(new PagedViewModel<AdminOrderRowViewModel>
@@ -55,6 +58,7 @@ public class AdminOrdersController : Controller
             .Include(o => o.VendorOrders).ThenInclude(v => v.VendorPromotion)
             .Include(o => o.VendorOrders).ThenInclude(v => v.Items)
             .Include(o => o.Payments)
+            .Include(o => o.InstallmentPlan).ThenInclude(p => p!.Installments)
             .FirstOrDefaultAsync(o => o.Id == id);
         return order == null ? NotFound() : View(order);
     }

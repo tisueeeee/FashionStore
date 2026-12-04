@@ -35,6 +35,12 @@ public enum RefundRequestStatus { PendingVendor, PendingAdmin, Refunded, Rejecte
 
 public enum PaymentStatus { Pending, Succeeded, Failed, Refunded }
 
+public enum PaymentPlanType { Full, Installment }
+
+public enum InstallmentPlanStatus { Active, Completed, Cancelled, Refunded }
+
+public enum InstallmentStatus { Pending, Paid, Overdue, Cancelled, Refunded }
+
 /// <summary>Types of security tokens used for MFA, account security, and session management.</summary>
 public enum SecurityTokenType
 {

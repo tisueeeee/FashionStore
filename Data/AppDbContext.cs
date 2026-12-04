@@ -21,6 +21,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<VendorOrder> VendorOrders => Set<VendorOrder>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<InstallmentPlan> InstallmentPlans => Set<InstallmentPlan>();
+    public DbSet<Installment> Installments => Set<Installment>();
     public DbSet<ProcessedStripeEvent> ProcessedStripeEvents => Set<ProcessedStripeEvent>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
     public DbSet<UserSecurityToken> UserSecurityTokens => Set<UserSecurityToken>();
@@ -143,6 +145,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
                 .OnDelete(DeleteBehavior.Cascade);
             e.HasMany(o => o.Payments).WithOne(p => p.Order).HasForeignKey(p => p.OrderId)
                 .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(o => o.InstallmentPlan).WithOne(p => p.Order).HasForeignKey<InstallmentPlan>(p => p.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<VendorOrder>(e =>
@@ -162,6 +166,25 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             e.HasIndex(p => p.StripeCheckoutSessionId).IsUnique()
                 .HasFilter("[StripeCheckoutSessionId] IS NOT NULL");
             e.HasIndex(p => p.ReceiptNumber).IsUnique().HasFilter("[ReceiptNumber] IS NOT NULL");
+            e.HasIndex(p => p.InstallmentId);
+            e.HasOne(p => p.Installment).WithMany(i => i.Payments).HasForeignKey(p => p.InstallmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<InstallmentPlan>(e =>
+        {
+            e.HasIndex(p => p.OrderId).IsUnique();
+            e.HasIndex(p => p.Status);
+            e.HasMany(p => p.Installments).WithOne(i => i.InstallmentPlan).HasForeignKey(i => i.InstallmentPlanId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("CK_InstallmentPlans_Count", "[InstallmentCount] > 0"));
+        });
+
+        b.Entity<Installment>(e =>
+        {
+            e.HasIndex(i => new { i.InstallmentPlanId, i.InstallmentNumber }).IsUnique();
+            e.HasIndex(i => new { i.Status, i.DueDate });
+            e.ToTable(t => t.HasCheckConstraint("CK_Installments_Amount", "[Amount] > 0"));
         });
 
         b.Entity<ActivityLog>(e =>

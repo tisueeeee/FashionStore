@@ -38,7 +38,18 @@ else
         <td>
           @switch (o.Status)
           {
-            case OrderStatus.Paid: <span class="badge badge-success">Paid</span> break;
+            case OrderStatus.Paid:
+              if (o.PaymentPlan == PaymentPlanType.Installment && o.InstallmentCount.HasValue && o.InstallmentsPaid.HasValue)
+              {
+                <span class="badge @(o.InstallmentsPaid >= o.InstallmentCount ? "badge-success" : "badge-primary")">
+                  @(o.InstallmentsPaid >= o.InstallmentCount ? "Paid" : "Installment") (@o.InstallmentsPaid/@o.InstallmentCount)
+                </span>
+              }
+              else
+              {
+                <span class="badge badge-success">Paid</span>
+              }
+              break;
             case OrderStatus.PendingPayment: <span class="badge badge-warning">Awaiting payment</span> break;
             case OrderStatus.Refunded: <span class="badge badge-info">Refunded</span> break;
             default: <span class="badge badge-secondary">Cancelled</span> break;

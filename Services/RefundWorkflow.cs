@@ -293,6 +293,11 @@ public class RefundWorkflow : IRefundWorkflow
                     .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrderStatus.Refunded));
                 await _db.Payments.Where(p => p.OrderId == orderId && p.Status == PaymentStatus.Succeeded)
                     .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, PaymentStatus.Refunded));
+                await _db.InstallmentPlans.Where(p => p.OrderId == orderId && p.Status != InstallmentPlanStatus.Refunded)
+                    .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, InstallmentPlanStatus.Refunded).SetProperty(p => p.CancelledAt, now));
+                await _db.Installments.Where(i => i.InstallmentPlan.OrderId == orderId
+                                                  && (i.Status == InstallmentStatus.Pending || i.Status == InstallmentStatus.Overdue))
+                    .ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, InstallmentStatus.Refunded));
             }
 
             await tx.CommitAsync();
