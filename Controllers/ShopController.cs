@@ -18,11 +18,15 @@ public class ShopController : Controller
 
     private readonly AppDbContext _db;
     private readonly IActivityLogger _log;
+    private readonly IImageStorage _images;
+    private readonly IOrderNotifier _notifier;
 
-    public ShopController(AppDbContext db, IActivityLogger log)
+    public ShopController(AppDbContext db, IActivityLogger log, IImageStorage images, IOrderNotifier notifier)
     {
         _db = db;
         _log = log;
+        _images = images;
+        _notifier = notifier;
     }
 
     private int? CurrentUserId =>
@@ -110,7 +114,14 @@ public class ShopController : Controller
 
         var reviews = await _db.Reviews.AsNoTracking().Where(r => r.ProductId == id)
             .OrderByDescending(r => r.CreatedAt)
-            .Select(r => new ReviewItemViewModel { Reviewer = r.User.FullName, Rating = r.Rating, Comment = r.Comment, CreatedAt = r.CreatedAt })
+            .Select(r => new ReviewItemViewModel
+            {
+                Reviewer = r.User.FullName,
+                Rating = r.Rating,
+                Comment = r.Comment,
+                CreatedAt = r.CreatedAt,
+                Photos = r.Photos.OrderBy(ph => ph.Id).Select(ph => ph.ImagePath).ToList()
+            })
             .ToListAsync();
 
         var vm = new ProductDetailsViewModel
@@ -140,11 +151,17 @@ public class ShopController : Controller
             else
                 vm.ReviewState = ReviewState.NotPurchased;
 
-            var mine = await _db.Reviews.AsNoTracking().FirstOrDefaultAsync(r => r.ProductId == id && r.UserId == uid);
+            var mine = await _db.Reviews.AsNoTracking().Include(r => r.Photos)
+                .FirstOrDefaultAsync(r => r.ProductId == id && r.UserId == uid);
             if (mine != null)
             {
                 vm.HasMyReview = true;
-                vm.MyReview = new ReviewInputModel { Rating = mine.Rating, Comment = mine.Comment };
+                vm.MyReview = new ReviewInputModel
+                {
+                    Rating = mine.Rating,
+                    Comment = mine.Comment,
+                    ExistingPhotos = mine.Photos.OrderBy(ph => ph.Id).Select(ph => ph.ImagePath).ToList()
+                };
             }
         }
         return View(vm);
@@ -176,24 +193,68 @@ public class ShopController : Controller
         }
 
         var comment = string.IsNullOrWhiteSpace(input.Comment) ? null : input.Comment.Trim();
-        var review = await _db.Reviews.FirstOrDefaultAsync(r => r.ProductId == id && r.UserId == uid);
+        var review = await _db.Reviews.Include(r => r.Photos)
+            .FirstOrDefaultAsync(r => r.ProductId == id && r.UserId == uid);
+        var isNew = review == null;
+
+        var removeSet = (input.RemovePhotos ?? []).ToHashSet();
+        var keptCount = review?.Photos.Count(ph => !removeSet.Contains(ph.ImagePath)) ?? 0;
+        var uploadedFiles = (input.Photos ?? []).Where(f => f.Length > 0).ToList();
+        if (keptCount + uploadedFiles.Count > 5)
+        {
+            TempData["Error"] = "You can attach up to 5 photos per review.";
+            return Redirect(back);
+        }
+
+        var savedPaths = new List<string>();
+        foreach (var file in uploadedFiles)
+        {
+            var (path, error) = await _images.SaveAsync(file, "reviews");
+            if (error != null)
+            {
+                foreach (var p in savedPaths) _images.Delete(p);
+                TempData["Error"] = error;
+                return Redirect(back);
+            }
+            savedPaths.Add(path!);
+        }
+
         if (review == null)
-            _db.Reviews.Add(new Review { ProductId = id, UserId = uid, Rating = input.Rating, Comment = comment });
+        {
+            review = new Review { ProductId = id, UserId = uid, Rating = input.Rating, Comment = comment };
+            foreach (var path in savedPaths)
+                review.Photos.Add(new ReviewPhoto { ImagePath = path });
+            _db.Reviews.Add(review);
+        }
         else
         {
             review.Rating = input.Rating;
             review.Comment = comment;
             review.CreatedAt = DateTime.UtcNow;
+
+            var toRemove = review.Photos.Where(ph => removeSet.Contains(ph.ImagePath)).ToList();
+            foreach (var ph in toRemove)
+                _db.ReviewPhotos.Remove(ph);
+            foreach (var path in savedPaths)
+                review.Photos.Add(new ReviewPhoto { ImagePath = path });
         }
 
-        try { await _db.SaveChangesAsync(); }
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
         catch (DbUpdateException)
         {
+            foreach (var p in savedPaths) _images.Delete(p);
             TempData["Error"] = "Your review could not be saved. Please try again.";
             return Redirect(back);
         }
 
-        await _log.LogAsync(uid, review == null ? "ReviewCreated" : "ReviewUpdated", nameof(Product), id, $"{input.Rating} stars");
+        foreach (var path in removeSet)
+            _images.Delete(path);
+
+        await _log.LogAsync(uid, isNew ? "ReviewCreated" : "ReviewUpdated", nameof(Product), id, $"{input.Rating} stars");
+        await _notifier.ReviewAsync(review.Id, !isNew);
         TempData["Success"] = "Thank you for your review!";
         return Redirect(back);
     }
@@ -205,15 +266,21 @@ public class ShopController : Controller
         var uid = CurrentUserId!.Value;
         var back = Url.Action(nameof(Details), new { id }) + "#reviews";
 
-        var deleted = await _db.Reviews
-            .Where(r => r.ProductId == id && r.UserId == uid)
-            .ExecuteDeleteAsync();
+        var review = await _db.Reviews.Include(r => r.Photos)
+            .FirstOrDefaultAsync(r => r.ProductId == id && r.UserId == uid);
 
-        if (deleted == 0)
+        if (review == null)
         {
             TempData["Error"] = "You have no review on this product.";
             return Redirect(back);
         }
+
+        var photoPaths = review.Photos.Select(ph => ph.ImagePath).ToList();
+        _db.Reviews.Remove(review);
+        await _db.SaveChangesAsync();
+
+        foreach (var path in photoPaths)
+            _images.Delete(path);
 
         await _log.LogAsync(uid, "ReviewDeleted", nameof(Product), id, null);
         TempData["Success"] = "Your review was deleted.";

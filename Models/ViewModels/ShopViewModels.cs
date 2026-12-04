@@ -63,6 +63,7 @@ public class ReviewItemViewModel
     public string? Comment { get; set; }
     public string? ImagePath { get; set; }
     public DateTime CreatedAt { get; set; }
+    public List<string> Photos { get; set; } = new();
 }
 
 public class ReviewInputModel
@@ -73,6 +74,7 @@ public class ReviewInputModel
     [StringLength(2000)]
     public string? Comment { get; set; }
 
+<<<<<<< HEAD
     /// <summary>A photo of the product as received. Required when writing a new review; optional when
     /// updating one that already has a photo (the old photo is kept unless a new one is chosen).</summary>
     public IFormFile? Photo { get; set; }
@@ -80,6 +82,11 @@ public class ReviewInputModel
     /// <summary>Set by the GET action when the reviewer already has a saved photo, so the view knows
     /// the upload is optional this time and can show a thumbnail of what is already on file.</summary>
     public string? ExistingImagePath { get; set; }
+=======
+    public List<IFormFile>? Photos { get; set; }
+    public List<string> ExistingPhotos { get; set; } = new();
+    public List<string> RemovePhotos { get; set; } = new();
+>>>>>>> e6bc9aa (Add category search, review photos, and vendor review email notifications)
 }
 
 /// <summary>Why the review box looks the way it does.</summary>

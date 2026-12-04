@@ -864,6 +864,32 @@ namespace FashionStore.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FashionStore.Models.Entities.ReviewPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ImagePath")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("ReviewId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewId");
+
+                    b.ToTable("ReviewPhotos");
+                });
+
             modelBuilder.Entity("FashionStore.Models.Entities.UserAddress", b =>
                 {
                     b.Property<int>("Id")
@@ -1436,6 +1462,17 @@ namespace FashionStore.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("FashionStore.Models.Entities.ReviewPhoto", b =>
+                {
+                    b.HasOne("FashionStore.Models.Entities.Review", "Review")
+                        .WithMany("Photos")
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Review");
+                });
+
             modelBuilder.Entity("FashionStore.Models.Entities.UserAddress", b =>
                 {
                     b.HasOne("FashionStore.Models.Entities.ApplicationUser", "User")
@@ -1593,6 +1630,11 @@ namespace FashionStore.Migrations
                 });
 
             modelBuilder.Entity("FashionStore.Models.Entities.RefundRequest", b =>
+                {
+                    b.Navigation("Photos");
+                });
+
+            modelBuilder.Entity("FashionStore.Models.Entities.Review", b =>
                 {
                     b.Navigation("Photos");
                 });
