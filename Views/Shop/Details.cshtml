@@ -117,7 +117,7 @@
       <div class="card review-box mb-3">
         <div class="card-body">
           <h4 class="review-box-title">@(Model.HasMyReview ? "Update Your Review" : "Write a Review")</h4>
-          <form method="post" asp-action="Review" asp-route-id="@Model.Id">
+          <form method="post" asp-action="Review" asp-route-id="@Model.Id" enctype="multipart/form-data">
             <div class="form-group">
               <label>Your Rating</label>
               <div class="review-stars-input">
@@ -132,6 +132,28 @@
               <label for="rev-comment">Comment (optional)</label>
               <textarea id="rev-comment" name="Comment" class="form-control" placeholder="Share your thoughts…" rows="3" maxlength="2000">@Model.MyReview.Comment</textarea>
             </div>
+            <div class="form-group">
+              <label for="rev-photos">Product Photos (optional, up to 5)</label>
+              <input id="rev-photos" type="file" name="Photos" class="form-control" accept=".jpg,.jpeg,.png,.webp" multiple />
+              <span class="hint">JPG, PNG or WEBP, max 15 MB each.</span>
+            </div>
+            @if (Model.MyReview.ExistingPhotos.Count > 0)
+            {
+              <div class="form-group">
+                <label>Current Photos (check to remove)</label>
+                <div class="photo-grid mt-1">
+                  @foreach (var path in Model.MyReview.ExistingPhotos)
+                  {
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:.25rem;">
+                      <a href="@path" target="_blank" rel="noopener"><img src="@path" alt="Your review photo" /></a>
+                      <label class="hint" style="font-size:.75rem;cursor:pointer;margin:0;">
+                        <input type="checkbox" name="RemovePhotos" value="@path" /> Remove
+                      </label>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
             <button type="submit" class="btn btn-primary btn-sm">Submit Review</button>
           </form>
                 @if (Model.HasMyReview)
@@ -171,6 +193,15 @@
             <span class="review-date">@r.CreatedAt.ToString("dd MMM yyyy")</span>
           </div>
           @if (!string.IsNullOrWhiteSpace(r.Comment)) { <div class="review-comment">@r.Comment</div> }
+          @if (r.Photos.Count > 0)
+          {
+            <div class="photo-grid mt-1">
+              @foreach (var path in r.Photos)
+              {
+                <a href="@path" target="_blank" rel="noopener"><img src="@path" alt="Customer review photo" /></a>
+              }
+            </div>
+          }
         </div>
       }
     </div>
