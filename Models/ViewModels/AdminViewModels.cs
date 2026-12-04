@@ -32,6 +32,9 @@ public class AdminOrderRowViewModel
     public decimal GrandTotal { get; set; }
     public decimal PlatformDiscount { get; set; }
     public OrderStatus Status { get; set; }
+    public PaymentPlanType PaymentPlan { get; set; }
+    public int? InstallmentsPaid { get; set; }
+    public int? InstallmentCount { get; set; }
 }
 
 public class AdminDashboardViewModel

@@ -42,6 +42,13 @@ public class StockReservationCleanupService : BackgroundService
                     _logger.LogInformation("Stock reservation expired for order {OrderNumber} (ID: {OrderId}). Automatically releasing inventory hold.", exp.OrderNumber, exp.Id);
                     await payments.CancelPendingAsync(null, exp.Id);
                 }
+
+                // Mark past-due installments as Overdue so buyers see clear reminders in My Orders
+                await db.Installments
+                    .Where(i => i.Status == InstallmentStatus.Pending
+                                && i.DueDate < now
+                                && i.InstallmentPlan.Status == InstallmentPlanStatus.Active)
+                    .ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, InstallmentStatus.Overdue), stoppingToken);
             }
             catch (Exception ex)
             {

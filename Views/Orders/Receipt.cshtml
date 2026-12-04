@@ -58,8 +58,42 @@
     <div class="receipt-line"><span>Items</span><span>@Money.Format(Model.Subtotal)</span></div>
     <div class="receipt-line"><span>Shipping</span><span>@Money.Format(Model.ShippingTotal)</span></div>
     @if (Model.DiscountTotal > 0) { <div class="receipt-line"><span>Total discounts</span><span>−@Money.Format(Model.DiscountTotal)</span></div> }
-    <div class="receipt-line grand"><span>Total paid</span><span>@Money.Format(Model.GrandTotal)</span></div>
+    <div class="receipt-line grand"><span>Order total</span><span>@Money.Format(Model.GrandTotal)</span></div>
+    @if (Model.InstallmentPlan != null)
+    {
+      <div class="receipt-line"><span>Installment plan</span><span>@Model.InstallmentPlan.PaidCount of @Model.InstallmentPlan.InstallmentCount paid</span></div>
+      <div class="receipt-line"><span>Total paid to date</span><strong>@Money.Format(Model.InstallmentPlan.PaidAmount)</strong></div>
+      @if (Model.InstallmentPlan.RemainingAmount > 0)
+      {
+        <div class="receipt-line"><span>Remaining balance</span><span>@Money.Format(Model.InstallmentPlan.RemainingAmount)</span></div>
+      }
+    }
   </div>
+
+  @if (Model.InstallmentPlan != null)
+  {
+    var succeededPays = Model.Payments.Where(p => p.Status == PaymentStatus.Succeeded || p.Status == PaymentStatus.Refunded).OrderBy(p => p.Id).ToList();
+    if (succeededPays.Count > 0)
+    {
+      <div class="receipt-block" style="margin-top:1rem">
+        <strong>Installment payments recorded</strong>
+        <table class="receipt-table">
+          <thead><tr><th>Receipt</th><th>Date</th><th>Card</th><th class="r">Amount</th></tr></thead>
+          <tbody>
+          @foreach (var p in succeededPays)
+          {
+            <tr>
+              <td>@(p.ReceiptNumber ?? "-")</td>
+              <td>@(p.PaidAt.HasValue ? Time.ToLocal(p.PaidAt.Value).ToString("dd MMM yyyy HH:mm") : "-")</td>
+              <td>@(p.CardLast4 != null ? "**** " + p.CardLast4 : p.Provider)</td>
+              <td class="r">@Money.Format(p.Amount)</td>
+            </tr>
+          }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
 
   <div class="receipt-foot">Thank you for shopping with LuxeThread. Keep this receipt for your records.</div>
 </div>

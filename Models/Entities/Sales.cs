@@ -47,6 +47,8 @@ public class Order
     public decimal PlatformDiscount { get; set; }    // paid by the platform, not by vendors
 
     public OrderStatus Status { get; set; } = OrderStatus.PendingPayment;
+    public PaymentPlanType PaymentPlan { get; set; } = PaymentPlanType.Full;
+    public int InstallmentMonths { get; set; } = 1;
     /// <summary>Timestamp until which inventory is temporarily held exclusively for this order.</summary>
     public DateTime? ReservationExpiresAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -54,6 +56,7 @@ public class Order
 
     public ApplicationUser Buyer { get; set; } = null!;
     public Promotion? PlatformPromotion { get; set; }
+    public InstallmentPlan? InstallmentPlan { get; set; }
     public ICollection<VendorOrder> VendorOrders { get; set; } = new List<VendorOrder>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
 }
@@ -114,10 +117,12 @@ public class Payment
 {
     public int Id { get; set; }
     public int OrderId { get; set; }
+    public int? InstallmentId { get; set; }
     [Required, MaxLength(20)] public string Provider { get; set; } = "Stripe";
     [MaxLength(255)] public string? StripeCheckoutSessionId { get; set; }
     [MaxLength(255)] public string? StripePaymentIntentId { get; set; }
     public decimal Amount { get; set; }
+    public decimal RefundedAmount { get; set; }
     [Required, MaxLength(3)] public string Currency { get; set; } = "myr";
     public PaymentStatus Status { get; set; } = PaymentStatus.Pending;
     [MaxLength(4)] public string? CardLast4 { get; set; }
@@ -127,6 +132,43 @@ public class Payment
     public DateTime? PaidAt { get; set; }
 
     public Order Order { get; set; } = null!;
+    public Installment? Installment { get; set; }
+}
+
+/// <summary>Zero-interest installment schedule attached to an Order when the buyer chooses split payments.</summary>
+public class InstallmentPlan
+{
+    public int Id { get; set; }
+    public int OrderId { get; set; }
+    public decimal TotalAmount { get; set; }
+    public int InstallmentCount { get; set; }
+    public int PaidCount { get; set; }
+    public decimal PaidAmount { get; set; }
+    public InstallmentPlanStatus Status { get; set; } = InstallmentPlanStatus.Active;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? CompletedAt { get; set; }
+    public DateTime? CancelledAt { get; set; }
+
+    [NotMapped] public decimal RemainingAmount => Math.Max(0m, TotalAmount - PaidAmount);
+
+    public Order Order { get; set; } = null!;
+    public ICollection<Installment> Installments { get; set; } = new List<Installment>();
+}
+
+/// <summary>One scheduled installment payment belonging to an InstallmentPlan.</summary>
+public class Installment
+{
+    public int Id { get; set; }
+    public int InstallmentPlanId { get; set; }
+    public int InstallmentNumber { get; set; }
+    public decimal Amount { get; set; }
+    public DateTime DueDate { get; set; }
+    public InstallmentStatus Status { get; set; } = InstallmentStatus.Pending;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? PaidAt { get; set; }
+
+    public InstallmentPlan InstallmentPlan { get; set; } = null!;
+    public ICollection<Payment> Payments { get; set; } = new List<Payment>();
 }
 
 /// <summary>Stripe retries webhooks; storing event ids makes processing idempotent (no double stock deduction).</summary>

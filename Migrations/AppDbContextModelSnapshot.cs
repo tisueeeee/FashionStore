@@ -302,6 +302,103 @@ namespace FashionStore.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FashionStore.Models.Entities.Installment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("InstallmentNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InstallmentPlanId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstallmentPlanId", "InstallmentNumber")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "DueDate");
+
+                    b.ToTable("Installments", t =>
+                        {
+                            t.HasCheckConstraint("CK_Installments_Amount", "[Amount] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("FashionStore.Models.Entities.InstallmentPlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("InstallmentCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PaidAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("PaidCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("InstallmentPlans", t =>
+                        {
+                            t.HasCheckConstraint("CK_InstallmentPlans_Count", "[InstallmentCount] > 0");
+                        });
+                });
+
             modelBuilder.Entity("FashionStore.Models.Entities.Order", b =>
                 {
                     b.Property<int>("Id")
@@ -324,6 +421,9 @@ namespace FashionStore.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int>("InstallmentMonths")
+                        .HasColumnType("int");
+
                     b.Property<string>("Note")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -335,6 +435,11 @@ namespace FashionStore.Migrations
 
                     b.Property<DateTime?>("PaidAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentPlan")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<decimal>("PlatformDiscount")
                         .HasPrecision(18, 2)
@@ -465,6 +570,9 @@ namespace FashionStore.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
 
+                    b.Property<int?>("InstallmentId")
+                        .HasColumnType("int");
+
                     b.Property<int>("OrderId")
                         .HasColumnType("int");
 
@@ -484,6 +592,10 @@ namespace FashionStore.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<decimal>("RefundedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -498,6 +610,8 @@ namespace FashionStore.Migrations
                         .HasColumnType("nvarchar(255)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("InstallmentId");
 
                     b.HasIndex("OrderId");
 
@@ -1302,6 +1416,28 @@ namespace FashionStore.Migrations
                     b.Navigation("Sku");
                 });
 
+            modelBuilder.Entity("FashionStore.Models.Entities.Installment", b =>
+                {
+                    b.HasOne("FashionStore.Models.Entities.InstallmentPlan", "InstallmentPlan")
+                        .WithMany("Installments")
+                        .HasForeignKey("InstallmentPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstallmentPlan");
+                });
+
+            modelBuilder.Entity("FashionStore.Models.Entities.InstallmentPlan", b =>
+                {
+                    b.HasOne("FashionStore.Models.Entities.Order", "Order")
+                        .WithOne("InstallmentPlan")
+                        .HasForeignKey("FashionStore.Models.Entities.InstallmentPlan", "OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("FashionStore.Models.Entities.Order", b =>
                 {
                     b.HasOne("FashionStore.Models.Entities.ApplicationUser", "Buyer")
@@ -1349,11 +1485,18 @@ namespace FashionStore.Migrations
 
             modelBuilder.Entity("FashionStore.Models.Entities.Payment", b =>
                 {
+                    b.HasOne("FashionStore.Models.Entities.Installment", "Installment")
+                        .WithMany("Payments")
+                        .HasForeignKey("InstallmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("FashionStore.Models.Entities.Order", "Order")
                         .WithMany("Payments")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Installment");
 
                     b.Navigation("Order");
                 });
@@ -1615,8 +1758,20 @@ namespace FashionStore.Migrations
                     b.Navigation("Products");
                 });
 
+            modelBuilder.Entity("FashionStore.Models.Entities.Installment", b =>
+                {
+                    b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("FashionStore.Models.Entities.InstallmentPlan", b =>
+                {
+                    b.Navigation("Installments");
+                });
+
             modelBuilder.Entity("FashionStore.Models.Entities.Order", b =>
                 {
+                    b.Navigation("InstallmentPlan");
+
                     b.Navigation("Payments");
 
                     b.Navigation("VendorOrders");

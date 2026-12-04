@@ -50,6 +50,10 @@ public class OrdersController : Controller
                 CreatedAt = o.CreatedAt,
                 GrandTotal = o.GrandTotal,
                 Status = o.Status,
+                PaymentPlan = o.PaymentPlan,
+                InstallmentsPaid = o.InstallmentPlan != null ? o.InstallmentPlan.PaidCount : (int?)null,
+                InstallmentCount = o.InstallmentPlan != null ? o.InstallmentPlan.InstallmentCount : (int?)null,
+                InstallmentPlanStatus = o.InstallmentPlan != null ? o.InstallmentPlan.Status : (InstallmentPlanStatus?)null,
                 ItemCount = o.VendorOrders.SelectMany(v => v.Items).Sum(i => (int?)i.Quantity) ?? 0,
                 ShopCount = o.VendorOrders.Count,
                 ShippedCount = o.VendorOrders.Count(v => v.Status == FulfillmentStatus.Shipped),
@@ -158,11 +162,67 @@ public class OrdersController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [HttpPost("{id:int}/installments/{installmentId:int}/pay")]
+    public async Task<IActionResult> PayInstallment(int id, int installmentId)
+    {
+        var order = await _db.Orders
+            .Include(o => o.InstallmentPlan).ThenInclude(p => p!.Installments)
+            .FirstOrDefaultAsync(o => o.Id == id && o.BuyerId == UserId);
+        if (order == null) return NotFound();
+
+        if (order.Status != OrderStatus.Paid || order.InstallmentPlan == null || order.InstallmentPlan.Status != InstallmentPlanStatus.Active)
+        {
+            TempData["Error"] = "This order does not have an active installment plan.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var nextDue = order.InstallmentPlan.Installments
+            .Where(i => i.Status == InstallmentStatus.Pending || i.Status == InstallmentStatus.Overdue)
+            .OrderBy(i => i.InstallmentNumber)
+            .FirstOrDefault();
+
+        if (nextDue == null || nextDue.Id != installmentId)
+        {
+            TempData["Error"] = "Please pay the next due installment in order.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var baseUrl = $"{Request.Scheme}://{Request.Host}";
+        var (url, error) = await _payments.CreateInstallmentCheckoutSessionAsync(
+            order,
+            nextDue,
+            order.InstallmentPlan.InstallmentCount,
+            successUrl: $"{baseUrl}/checkout/success?session_id={{CHECKOUT_SESSION_ID}}",
+            cancelUrl: $"{baseUrl}/orders/{id}/installments/{installmentId}/cancel",
+            email: User.FindFirstValue(ClaimTypes.Email));
+
+        if (url == null)
+        {
+            TempData["Error"] = error ?? "The payment page could not be opened.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        Response.Headers.Location = url;
+        return StatusCode(StatusCodes.Status303SeeOther);
+    }
+
+    [HttpGet("{id:int}/installments/{installmentId:int}/cancel")]
+    public async Task<IActionResult> CancelInstallment(int id, int installmentId)
+    {
+        var owns = await _db.Orders.AsNoTracking().AnyAsync(o => o.Id == id && o.BuyerId == UserId);
+        if (!owns) return NotFound();
+
+        await _payments.FailPendingInstallmentPaymentAsync(id, installmentId);
+        TempData["Error"] = "Installment payment cancelled. You can complete it anytime from your schedule below.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     private Task<Models.Entities.Order?> LoadAsync(int id) =>
         _db.Orders.AsNoTracking()
             .Include(o => o.VendorOrders).ThenInclude(v => v.Vendor)
             .Include(o => o.VendorOrders).ThenInclude(v => v.Items)
             .Include(o => o.VendorOrders).ThenInclude(v => v.RefundRequest)
             .Include(o => o.Payments)
+            .Include(o => o.InstallmentPlan).ThenInclude(p => p!.Installments)
             .FirstOrDefaultAsync(o => o.Id == id && o.BuyerId == UserId);
 }

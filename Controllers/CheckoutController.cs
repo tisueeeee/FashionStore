@@ -2,12 +2,15 @@ using System.Security.Claims;
 using System.Text.Json;
 using FashionStore.Data;
 using FashionStore.Models.Entities;
+using FashionStore.Models.Enums;
 using FashionStore.Models.ViewModels;
+using FashionStore.Options;
 using FashionStore.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FashionStore.Controllers;
 
@@ -22,13 +25,15 @@ public class CheckoutController : Controller
     private readonly IPaymentService _payments;
     private readonly UserManager<ApplicationUser> _users;
     private readonly AppDbContext _db;
+    private readonly InstallmentOptions _installments;
 
-    public CheckoutController(ICheckoutService checkout, IPaymentService payments, UserManager<ApplicationUser> users, AppDbContext db)
+    public CheckoutController(ICheckoutService checkout, IPaymentService payments, UserManager<ApplicationUser> users, AppDbContext db, IOptions<InstallmentOptions> installments)
     {
         _db = db;
         _checkout = checkout;
         _payments = payments;
         _users = users;
+        _installments = installments.Value;
     }
 
     private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -196,13 +201,29 @@ public class CheckoutController : Controller
             };
         }
 
+        var installmentsAvailable = _installments.Enabled && preview.Pricing.GrandTotal >= _installments.MinimumOrderAmount;
+        var installmentOptions = installmentsAvailable
+            ? _installments.SupportedMonths
+                .OrderBy(m => m)
+                .Select(m => InstallmentCalculator.BuildPreview(preview.Pricing.GrandTotal, m, _installments.IntervalDays, DateTime.UtcNow))
+                .ToList()
+            : new List<InstallmentOptionPreview>();
+
+        if (!installmentsAvailable)
+            form.PaymentPlan = PaymentPlanType.Full;
+        else if (!_installments.SupportedMonths.Contains(form.InstallmentMonths))
+            form.InstallmentMonths = _installments.SupportedMonths.OrderBy(m => m).FirstOrDefault(3);
+
         return new CheckoutViewModel
         {
             Cart = preview.Cart,
             Pricing = preview.Pricing,
             Form = form,
             SavedAddresses = saved,
-            PaymentsConfigured = _payments.IsConfigured
+            PaymentsConfigured = _payments.IsConfigured,
+            InstallmentsEnabled = installmentsAvailable,
+            InstallmentMinAmount = _installments.MinimumOrderAmount,
+            InstallmentOptions = installmentOptions
         };
     }
 
