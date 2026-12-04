@@ -77,15 +77,15 @@ public class ReviewInputModel
     public List<string> ExistingPhotos { get; set; } = new();
     public List<string> RemovePhotos { get; set; } = new();
 }
+    /// <summary>Why the review box looks the way it does.</summary>
+    public enum ReviewState { LoginRequired, OwnProduct, NotPurchased, AwaitingDelivery, CanReview }
 
-/// <summary>Why the review box looks the way it does.</summary>
-public enum ReviewState { LoginRequired, OwnProduct, NotPurchased, AwaitingDelivery, CanReview }
-
-public class ProductDetailsViewModel
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = "";
-    public string? Description { get; set; }
+    public class ProductDetailsViewModel
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public string? Description { get; set; }
+  
     public string? ImagePath { get; set; }
     public string CategoryName { get; set; } = "";
     public string CategoryCode { get; set; } = "";
@@ -98,7 +98,7 @@ public class ProductDetailsViewModel
     public ReviewInputModel MyReview { get; set; } = new();
     public bool HasMyReview { get; set; }
     public List<ProductCardViewModel> Related { get; set; } = new();
-}
+    }
 
 // ───── Cart ─────
 public class CartLineViewModel

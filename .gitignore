@@ -4,3 +4,5 @@ obj/
 *.user
 appsettings.Development.json
 stripe.exe
+App_Data/*.mdf
+App_Data/*.ldf
