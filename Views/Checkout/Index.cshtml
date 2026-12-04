@@ -1,8 +1,13 @@
 @model CheckoutViewModel
 @inject IWebHostEnvironment Env
+@inject ILocalTime Time
 @{
   ViewData["Title"] = "Checkout";
   var p = Model.Pricing;
+  var selectedInstallment = Model.Form.PaymentPlan == PaymentPlanType.Installment && Model.InstallmentsEnabled;
+  var activeOption = Model.InstallmentOptions.FirstOrDefault(o => o.Months == Model.Form.InstallmentMonths)
+                     ?? Model.InstallmentOptions.FirstOrDefault();
+  var dueToday = selectedInstallment && activeOption != null ? activeOption.FirstInstallmentAmount : p.GrandTotal;
 }
 <div class="breadcrumb">
   <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
@@ -95,6 +100,75 @@
         }
       </div>
 
+      @* ───── payment option ───── *@
+      <div class="card plain mb-2">
+        <h3 class="checkout-section-title">Payment Option</h3>
+        <div class="d-flex" style="flex-direction:column;gap:.75rem">
+          <label style="display:flex;align-items:flex-start;gap:.65rem;cursor:pointer;padding:.75rem;border:1px solid var(--border);border-radius:8px;background:var(--bg3)">
+            <input type="radio" name="PaymentPlan" value="@PaymentPlanType.Full" @(!selectedInstallment ? "checked" : "") style="margin-top:.2rem" />
+            <div>
+              <strong>Pay in full</strong>
+              <div class="hint">One-time payment of @Money.Format(p.GrandTotal) today.</div>
+            </div>
+          </label>
+
+          @if (Model.InstallmentsEnabled && Model.InstallmentOptions.Count > 0)
+          {
+            <label style="display:flex;align-items:flex-start;gap:.65rem;cursor:pointer;padding:.75rem;border:1px solid var(--border);border-radius:8px;background:var(--bg3)">
+              <input type="radio" name="PaymentPlan" value="@PaymentPlanType.Installment" @(selectedInstallment ? "checked" : "") style="margin-top:.2rem" />
+              <div style="flex:1">
+                <strong>Pay in installments <span class="badge badge-primary">0% interest</span></strong>
+                <div class="hint">Pay your 1st installment today to confirm and ship your order; pay the rest monthly in <em>My Orders</em>.</div>
+
+                <div id="installmentPicker" style="margin-top:.75rem;@(selectedInstallment ? "" : "display:none")">
+                  <div class="d-flex" style="gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem">
+                    @foreach (var opt in Model.InstallmentOptions)
+                    {
+                      var isPicked = activeOption?.Months == opt.Months;
+                      <label style="display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .8rem;border:1px solid var(--gold);border-radius:6px;cursor:pointer">
+                        <input type="radio" name="InstallmentMonths" value="@opt.Months"
+                               data-first="@Money.Format(opt.FirstInstallmentAmount)"
+                               @(isPicked ? "checked" : "") />
+                        <span><strong>@opt.Months months</strong> (@Money.Format(opt.MonthlyAmount)/mo)</span>
+                      </label>
+                    }
+                  </div>
+
+                  @foreach (var opt in Model.InstallmentOptions)
+                  {
+                    var isShown = activeOption?.Months == opt.Months;
+                    <div class="installment-schedule-preview" data-months="@opt.Months" style="@(isShown ? "" : "display:none")">
+                      <div class="table-wrap">
+                        <table>
+                          <thead><tr><th>Installment</th><th>Due Date</th><th style="text-align:right">Amount</th></tr></thead>
+                          <tbody>
+                          @foreach (var line in opt.Schedule)
+                          {
+                            <tr>
+                              <td>#@line.Number @(line.Number == 1 ? "(Due today)" : "")</td>
+                              <td>@(line.Number == 1 ? "Today" : Time.ToLocal(line.DueDateUtc).ToString("dd MMM yyyy"))</td>
+                              <td style="text-align:right"><strong>@Money.Format(line.Amount)</strong></td>
+                            </tr>
+                          }
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            </label>
+          }
+          else if (p.GrandTotal > 0)
+          {
+            <div style="padding:.75rem;border:1px dashed var(--border);border-radius:8px">
+              <strong class="text-muted">Pay in installments (0% interest)</strong>
+              <div class="hint">Available for orders of @Money.Format(Model.InstallmentMinAmount) or more.</div>
+            </div>
+          }
+        </div>
+      </div>
+
       @* ───── what is being bought, per shop ───── *@
       @foreach (var g in p.Groups)
       {
@@ -125,10 +199,15 @@
       @if (p.PlatformDiscount > 0) { <div class="summary-row"><span>Site-wide promotion</span><span>−@Money.Format(p.PlatformDiscount)</span></div> }
       <div class="summary-row"><span>Shipping (@p.Groups.Count shop@(p.Groups.Count == 1 ? "" : "s"))</span><span>@Money.Format(p.ShippingTotal)</span></div>
       <div class="summary-row total"><span>Total</span><span>@Money.Format(p.GrandTotal)</span></div>
+      <div id="dueTodayRow" class="summary-row" style="@(selectedInstallment ? "" : "display:none")">
+        <span>Due today (1st installment)</span><strong id="dueTodayAmount" class="text-gold">@Money.Format(dueToday)</strong>
+      </div>
 
       @if (Model.PaymentsConfigured)
       {
-        <button type="submit" class="btn btn-primary btn-block mt-2">Pay @Money.Format(p.GrandTotal) →</button>
+        <button type="submit" id="paySubmitBtn" class="btn btn-primary btn-block mt-2" data-full-label="Pay @Money.Format(p.GrandTotal) →">
+          @(selectedInstallment ? $"Pay 1st Installment {Money.Format(dueToday)} →" : $"Pay {Money.Format(p.GrandTotal)} →")
+        </button>
         <p class="text-center text-muted mt-2 cart-secure-note">🔒 You enter your card on Stripe's secure page.</p>
       }
       else
@@ -159,5 +238,45 @@
       document.getElementById('ShippingPhone').value = o.dataset.phone || '';
       document.getElementById('ShippingAddress').value = o.dataset.address || '';
     });
+  })();
+</script>
+
+<script>
+  // Toggle installment plan preview and Pay button amount.
+  (function () {
+    var planRadios = document.querySelectorAll('input[name="PaymentPlan"]');
+    var picker = document.getElementById('installmentPicker');
+    var dueRow = document.getElementById('dueTodayRow');
+    var dueAmount = document.getElementById('dueTodayAmount');
+    var payBtn = document.getElementById('paySubmitBtn');
+    if (!planRadios.length) return;
+
+    function refreshInstallmentUi() {
+      var picked = document.querySelector('input[name="PaymentPlan"]:checked');
+      var isInst = picked && picked.value === 'Installment';
+      if (picker) picker.style.display = isInst ? '' : 'none';
+      if (dueRow) dueRow.style.display = isInst ? '' : 'none';
+
+      var monthRadio = document.querySelector('input[name="InstallmentMonths"]:checked');
+      var months = monthRadio ? monthRadio.value : null;
+      document.querySelectorAll('.installment-schedule-preview').forEach(function (el) {
+        el.style.display = (isInst && el.dataset.months === months) ? '' : 'none';
+      });
+
+      if (isInst && monthRadio && dueAmount) {
+        dueAmount.textContent = monthRadio.dataset.first || '';
+      }
+      if (payBtn) {
+        payBtn.textContent = isInst && monthRadio
+          ? 'Pay 1st Installment ' + (monthRadio.dataset.first || '') + ' →'
+          : (payBtn.dataset.fullLabel || 'Pay →');
+      }
+    }
+
+    planRadios.forEach(function (r) { r.addEventListener('change', refreshInstallmentUi); });
+    document.querySelectorAll('input[name="InstallmentMonths"]').forEach(function (r) {
+      r.addEventListener('change', refreshInstallmentUi);
+    });
+    refreshInstallmentUi();
   })();
 </script>

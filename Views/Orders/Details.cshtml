@@ -4,6 +4,11 @@
 @{
   ViewData["Title"] = "Order " + Model.OrderNumber;
   var paid = Model.Payments.Where(x => x.Status == PaymentStatus.Succeeded).OrderByDescending(x => x.Id).FirstOrDefault();
+  var plan = Model.InstallmentPlan;
+  var nextDue = plan?.Installments
+      .Where(i => i.Status == InstallmentStatus.Pending || i.Status == InstallmentStatus.Overdue)
+      .OrderBy(i => i.InstallmentNumber)
+      .FirstOrDefault();
 }
 <div class="breadcrumb">
   <a asp-controller="Home" asp-action="Index">Home</a><span class="sep">/</span>
@@ -57,10 +62,69 @@ else if (Model.Status == OrderStatus.Refunded)
     <div class="summary-row total"><span>Total</span><span>@Money.Format(Model.GrandTotal)</span></div>
     @if (paid != null)
     {
-      <div class="hint mt-1">Paid @(paid.PaidAt.HasValue ? Time.ToLocal(paid.PaidAt.Value).ToString("dd MMM yyyy HH:mm") : "")@(paid.CardLast4 != null ? " · card ending " + paid.CardLast4 : "")</div>
+      <div class="hint mt-1">Last payment @(paid.PaidAt.HasValue ? Time.ToLocal(paid.PaidAt.Value).ToString("dd MMM yyyy HH:mm") : "")@(paid.CardLast4 != null ? " · card ending " + paid.CardLast4 : "")</div>
+    }
+    @if (plan != null)
+    {
+      <div class="summary-row mt-1"><span>Installments paid</span><strong>@plan.PaidCount / @plan.InstallmentCount (@Money.Format(plan.PaidAmount))</strong></div>
+      <div class="summary-row"><span>Remaining balance</span><strong class="text-gold">@Money.Format(plan.RemainingAmount)</strong></div>
     }
   </div>
 </div>
+
+@if (plan != null)
+{
+  <div class="card plain mb-2">
+    <div class="d-flex" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
+      <h3 class="checkout-section-title" style="margin-bottom:0">
+        Installment Schedule (@plan.InstallmentCount months, 0% interest)
+      </h3>
+      @switch (plan.Status)
+      {
+        case InstallmentPlanStatus.Completed: <span class="badge badge-success">Completed</span> break;
+        case InstallmentPlanStatus.Active: <span class="badge badge-primary">@plan.PaidCount of @plan.InstallmentCount paid</span> break;
+        case InstallmentPlanStatus.Refunded: <span class="badge badge-info">Refunded</span> break;
+        default: <span class="badge badge-secondary">Cancelled</span> break;
+      }
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Due Date</th><th>Amount</th><th>Status</th><th>Paid Date</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var inst in plan.Installments.OrderBy(i => i.InstallmentNumber))
+        {
+          <tr>
+            <td><strong>Installment #@inst.InstallmentNumber</strong></td>
+            <td>@Time.ToLocal(inst.DueDate).ToString("dd MMM yyyy")</td>
+            <td><strong>@Money.Format(inst.Amount)</strong></td>
+            <td>
+              @switch (inst.Status)
+              {
+                case InstallmentStatus.Paid: <span class="badge badge-success">Paid</span> break;
+                case InstallmentStatus.Overdue: <span class="badge badge-danger">Overdue</span> break;
+                case InstallmentStatus.Pending: <span class="badge badge-warning">Pending</span> break;
+                case InstallmentStatus.Refunded: <span class="badge badge-info">Refunded</span> break;
+                default: <span class="badge badge-secondary">Cancelled</span> break;
+              }
+            </td>
+            <td>@(inst.PaidAt.HasValue ? Time.ToLocal(inst.PaidAt.Value).ToString("dd MMM yyyy HH:mm") : "-")</td>
+            <td>
+              @if (Model.Status == OrderStatus.Paid && plan.Status == InstallmentPlanStatus.Active && nextDue != null && nextDue.Id == inst.Id)
+              {
+                <form asp-action="PayInstallment" asp-route-id="@Model.Id" asp-route-installmentId="@inst.Id" method="post">
+                  <button type="submit" class="btn btn-primary btn-sm">Pay @Money.Format(inst.Amount)</button>
+                </form>
+              }
+            </td>
+          </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
 
 @foreach (var vo in Model.VendorOrders)
 {

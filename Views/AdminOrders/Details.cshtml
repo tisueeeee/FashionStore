@@ -33,11 +33,17 @@
     <div class="summary-row"><span>Discounts (all)</span><span>−@Money.Format(Model.DiscountTotal)</span></div>
     <div class="summary-row"><span>&nbsp;&nbsp;paid by shops</span><span>@Money.Format(Model.DiscountTotal - Model.PlatformDiscount)</span></div>
     <div class="summary-row"><span>&nbsp;&nbsp;paid by platform@(Model.PlatformPromotion != null ? " (" + Model.PlatformPromotion.Code + ")" : "")</span><span>@Money.Format(Model.PlatformDiscount)</span></div>
-    <div class="summary-row total"><span>Customer paid</span><span>@Money.Format(Model.GrandTotal)</span></div>
+    <div class="summary-row total"><span>Order total</span><span>@Money.Format(Model.GrandTotal)</span></div>
+    @if (Model.InstallmentPlan != null)
+    {
+      <div class="summary-row mt-1"><span>Payment plan</span><span>Installment (@Model.InstallmentPlan.PaidCount/@Model.InstallmentPlan.InstallmentCount paid)</span></div>
+      <div class="summary-row"><span>Collected</span><strong>@Money.Format(Model.InstallmentPlan.PaidAmount)</strong></div>
+      <div class="summary-row"><span>Remaining</span><strong>@Money.Format(Model.InstallmentPlan.RemainingAmount)</strong></div>
+    }
     @if (pay != null)
     {
       <p class="hint mt-1">
-        Payment: @pay.Provider · @pay.Status@(pay.CardLast4 != null ? " · card ending " + pay.CardLast4 : "")
+        Last payment: @pay.Provider · @pay.Status@(pay.CardLast4 != null ? " · card ending " + pay.CardLast4 : "")
         @if (!string.IsNullOrEmpty(pay.StripePaymentIntentId))
         {
           <br /><span>Stripe payment: @pay.StripePaymentIntentId</span>
@@ -46,6 +52,30 @@
     }
   </div>
 </div>
+
+@if (Model.InstallmentPlan != null)
+{
+  <div class="card plain mb-2">
+    <h3 class="checkout-section-title">Installment Schedule (@Model.InstallmentPlan.Status)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Due Date</th><th>Amount</th><th>Status</th><th>Paid At</th></tr></thead>
+        <tbody>
+        @foreach (var inst in Model.InstallmentPlan.Installments.OrderBy(i => i.InstallmentNumber))
+        {
+          <tr>
+            <td>Installment #@inst.InstallmentNumber</td>
+            <td>@Time.ToLocal(inst.DueDate).ToString("dd MMM yyyy")</td>
+            <td>@Money.Format(inst.Amount)</td>
+            <td><span class="badge @(inst.Status == InstallmentStatus.Paid ? "badge-success" : inst.Status == InstallmentStatus.Overdue ? "badge-danger" : "badge-warning")">@inst.Status</span></td>
+            <td>@(inst.PaidAt.HasValue ? Time.ToLocal(inst.PaidAt.Value).ToString("dd MMM yyyy HH:mm") : "-")</td>
+          </tr>
+        }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
 
 @foreach (var vo in Model.VendorOrders)
 {

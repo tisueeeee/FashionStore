@@ -61,6 +61,7 @@ public class ReviewItemViewModel
     public string Reviewer { get; set; } = "";
     public int Rating { get; set; }
     public string? Comment { get; set; }
+    public string? ImagePath { get; set; }
     public DateTime CreatedAt { get; set; }
     public List<string> Photos { get; set; } = new();
 }
