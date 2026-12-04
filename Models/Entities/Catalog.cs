@@ -97,4 +97,16 @@ public class Review
 
     public Product Product { get; set; } = null!;
     public ApplicationUser User { get; set; } = null!;
+    public ICollection<ReviewPhoto> Photos { get; set; } = new List<ReviewPhoto>();
+}
+
+/// <summary>Product photo uploaded by a customer as part of a review.</summary>
+public class ReviewPhoto
+{
+    public int Id { get; set; }
+    public int ReviewId { get; set; }
+    [Required, MaxLength(255)] public string ImagePath { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public Review Review { get; set; } = null!;
 }
