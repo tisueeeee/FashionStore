@@ -16,6 +16,14 @@ public class LowStockItem
     public int Stock { get; set; }
 }
 
+public class TopProductStat
+{
+    public int ProductId { get; set; }
+    public string ProductName { get; set; } = "";
+    public int Quantity { get; set; }
+    public decimal Revenue { get; set; }
+}
+
 public class VendorDashboardViewModel
 {
     public string BrandName { get; set; } = "";
@@ -30,6 +38,8 @@ public class VendorDashboardViewModel
     public decimal Revenue { get; set; }
     public int LowStockThreshold { get; set; }
     public List<LowStockItem> LowStock { get; set; } = new();
+    public List<DayStat> RevenueTrend { get; set; } = new();
+    public List<TopProductStat> TopProducts { get; set; } = new();
 }
 
 // ───── Brand profile ─────

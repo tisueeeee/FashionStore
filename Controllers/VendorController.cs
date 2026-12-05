@@ -14,12 +14,14 @@ public class VendorController : VendorAreaController
 {
     private readonly IImageStorage _images;
     private readonly IActivityLogger _log;
+    private readonly ILocalTime _time;
 
-    public VendorController(AppDbContext db, UserManager<ApplicationUser> users, IImageStorage images, IActivityLogger log)
+    public VendorController(AppDbContext db, UserManager<ApplicationUser> users, IImageStorage images, IActivityLogger log, ILocalTime time)
         : base(db, users)
     {
         _images = images;
         _log = log;
+        _time = time;
     }
 
     [HttpGet("")]
@@ -55,6 +57,32 @@ public class VendorController : VendorAreaController
                     Size = s.Size, Color = s.Color, Stock = s.StockQuantity
                 }).ToListAsync()
         };
+
+        // revenue per day, last 14 days (in the shop's local time) - same shape as the admin dashboard's chart
+        var today = _time.Now.Date;
+        var from = _time.ToUtc(today.AddDays(-13));
+        var recent = await paidOrders.Where(v => v.Order.PaidAt >= from)
+            .Select(v => new { v.Order.PaidAt, Amount = v.Subtotal + v.ShippingFee - v.VendorDiscount }).ToListAsync();
+        var byDay = recent.GroupBy(v => _time.ToLocal(v.PaidAt!.Value).Date)
+            .ToDictionary(g => g.Key, g => (Count: g.Count(), Sum: g.Sum(x => x.Amount)));
+        for (var i = 13; i >= 0; i--)
+        {
+            var day = today.AddDays(-i);
+            byDay.TryGetValue(day, out var stat);
+            vm.RevenueTrend.Add(new DayStat { Label = day.ToString("dd/MM"), Orders = stat.Count, Amount = stat.Sum });
+        }
+
+        // best-selling products (by units sold), paid orders only
+        vm.TopProducts = await Db.OrderItems.AsNoTracking()
+            .Where(i => i.VendorOrder.VendorId == vid && i.VendorOrder.Order.Status == OrderStatus.Paid)
+            .GroupBy(i => new { i.ProductId, i.ProductName })
+            .Select(g => new TopProductStat
+            {
+                ProductId = g.Key.ProductId, ProductName = g.Key.ProductName,
+                Quantity = g.Sum(x => x.Quantity), Revenue = g.Sum(x => x.UnitPrice * x.Quantity)
+            })
+            .OrderByDescending(p => p.Quantity).Take(6).ToListAsync();
+
         return View(vm);
     }
 

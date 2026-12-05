@@ -1,5 +1,9 @@
 @model VendorDashboardViewModel
-@{ Layout = "_VendorLayout"; ViewData["Title"] = "Dashboard"; }
+@{
+  Layout = "_VendorLayout"; ViewData["Title"] = "Dashboard";
+  var maxDay = Model.RevenueTrend.Count == 0 ? 1m : Math.Max(1m, Model.RevenueTrend.Max(d => d.Amount));
+  var maxProduct = Model.TopProducts.Count == 0 ? 1 : Math.Max(1, Model.TopProducts.Max(p => p.Quantity));
+}
 <div class="page-head">
   <h1>@Model.BrandName</h1>
   <a class="btn btn-primary btn-sm" asp-controller="VendorProducts" asp-action="Create">+ Add product</a>
@@ -14,6 +18,48 @@
   <div class="stat"><div class="num">@Model.LowStockCount</div><div class="lbl">Low stock (&le; @Model.LowStockThreshold)</div></div>
   <div class="stat"><div class="num">@Model.ActivePromotions</div><div class="lbl">Active promotions</div></div>
   <div class="stat"><div class="num">@Money.Format(Model.Revenue)</div><div class="lbl">Revenue (paid orders)</div></div>
+</div>
+
+<h2>Revenue, last 14 days</h2>
+<div class="card plain mb-2">
+  @if (Model.RevenueTrend.All(d => d.Orders == 0))
+  {
+    <p class="muted">No paid orders in this period yet.</p>
+  }
+  else
+  {
+    <div class="bar-chart">
+      @foreach (var d in Model.RevenueTrend)
+      {
+        var pct = d.Amount == 0 ? 0 : Math.Max(4, (int)Math.Round(100.0 * (double)(d.Amount / maxDay)));
+        <div class="bar-col" title="@d.Label: @d.Orders shop order(s), @Money.Format(d.Amount)">
+          <div class="bar-val">@(d.Amount == 0 ? "" : Money.Format(d.Amount))</div>
+          <div class="bar-track"><div class="bar" style="height:@(pct)%"></div></div>
+          <div class="bar-label">@d.Label</div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<h2>Best-selling products</h2>
+<div class="card plain mb-2">
+  @if (Model.TopProducts.Count == 0)
+  {
+    <p class="muted">No paid orders yet.</p>
+  }
+  else
+  {
+    @foreach (var p in Model.TopProducts)
+    {
+      var pct = Math.Max(4, (int)Math.Round(100.0 * p.Quantity / maxProduct));
+      <div class="hbar-row" title="@Money.Format(p.Revenue) in sales">
+        <a class="hbar-name" asp-controller="VendorProducts" asp-action="Edit" asp-route-id="@p.ProductId">@p.ProductName</a>
+        <div class="hbar-track"><div class="hbar" style="width:@(pct)%"></div></div>
+        <div class="hbar-val">@p.Quantity sold</div>
+      </div>
+    }
+  }
 </div>
 
 <h2>Needs restocking</h2>
