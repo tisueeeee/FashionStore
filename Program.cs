@@ -92,8 +92,31 @@ Stripe.StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];
 
 var app = builder.Build();
 
+// Catch anything that slips past normal error handling (e.g. a stale CSRF token on an old tab)
+// and send the person home instead of a blank browser error page.
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (Exception) when (!context.Response.HasStarted)
+    {
+        context.Response.Clear();
+        context.Response.StatusCode = 400;
+        context.Response.Redirect("/Home/Status?code=400");
+        return;
+    }
+
+    if (!context.Response.HasStarted && context.Response.StatusCode == 400)
+    {
+        context.Response.Redirect("/Home/Status?code=400");
+    }
+});
+
 if (app.Environment.IsDevelopment())
 {
+    app.UseDeveloperExceptionPage();
     // Creates / updates the database automatically while developing.
     using var scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
