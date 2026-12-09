@@ -8,6 +8,6 @@ appsettings.*.local.json
 stripe.exe
 App_Data/*.mdf
 App_Data/*.ldf
-wwwroot/uploads/avatars/
-wwwroot/uploads/documents/*
+wwwroot/uploads/
+LegacyImport
 !wwwroot/uploads/documents/.gitkeep
