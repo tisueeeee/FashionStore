@@ -133,9 +133,15 @@
               <textarea id="rev-comment" name="Comment" class="form-control" placeholder="Share your thoughts…" rows="3" maxlength="2000">@Model.MyReview.Comment</textarea>
             </div>
             <div class="form-group">
-              <label for="rev-photos">Product Photos (optional, up to 5)</label>
-              <input id="rev-photos" type="file" name="Photos" class="form-control" accept=".jpg,.jpeg,.png,.webp" multiple />
-              <span class="hint">JPG, PNG or WEBP, max 15 MB each.</span>
+              <label for="rev-photo-picker">Product Photos (optional, up to 5)</label>
+              <input id="rev-photos" type="file" name="Photos" accept=".jpg,.jpeg,.png,.webp" multiple style="display:none" />
+              <input id="rev-photo-picker" type="file" accept=".jpg,.jpeg,.png,.webp" multiple style="display:none" />
+              <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;">
+                <button type="button" id="rev-add-photo-btn" class="btn btn-outline btn-sm">+ Add Photo(s)</button>
+                <span class="hint">Select one or multiple photos at a time (JPG, PNG, WEBP, max 15 MB each).</span>
+              </div>
+              <div id="rev-photo-msg" class="text-error mt-1" style="display:none;font-size:.85rem;"></div>
+              <div id="rev-photo-preview" class="photo-grid mt-1"></div>
             </div>
             @if (Model.MyReview.ExistingPhotos.Count > 0)
             {
@@ -334,5 +340,108 @@
       });
     }
     render();
+  })();
+
+  // Incremental review photo picker: lets customers add photos one-by-one or in batches (up to 5 total).
+  (function () {
+    var realInput = document.getElementById('rev-photos');
+    var picker = document.getElementById('rev-photo-picker');
+    var addBtn = document.getElementById('rev-add-photo-btn');
+    var preview = document.getElementById('rev-photo-preview');
+    var msg = document.getElementById('rev-photo-msg');
+    if (!realInput || !picker || !addBtn || !preview) return;
+
+    var dt = new DataTransfer();
+    var objectUrls = [];
+
+    function existingKeptCount() {
+      var boxes = document.querySelectorAll('input[name="RemovePhotos"]');
+      var kept = 0;
+      boxes.forEach(function (b) { if (!b.checked) kept++; });
+      return kept;
+    }
+
+    function showMsg(text) {
+      if (!msg) return;
+      msg.textContent = text || '';
+      msg.style.display = text ? 'block' : 'none';
+    }
+
+    function renderPreviews() {
+      objectUrls.forEach(function (u) { URL.revokeObjectURL(u); });
+      objectUrls = [];
+      preview.innerHTML = '';
+
+      for (var i = 0; i < dt.files.length; i++) {
+        (function (idx, file) {
+          var url = URL.createObjectURL(file);
+          objectUrls.push(url);
+
+          var wrap = document.createElement('div');
+          wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:.25rem;';
+
+          var img = document.createElement('img');
+          img.src = url;
+          img.alt = file.name;
+
+          var rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'btn btn-outline btn-sm';
+          rm.style.cssText = 'padding:.15rem .45rem;font-size:.75rem;';
+          rm.textContent = 'Remove';
+          rm.addEventListener('click', function () {
+            var next = new DataTransfer();
+            for (var j = 0; j < dt.files.length; j++) {
+              if (j !== idx) next.items.add(dt.files[j]);
+            }
+            dt = next;
+            realInput.files = dt.files;
+            showMsg('');
+            renderPreviews();
+          });
+
+          wrap.appendChild(img);
+          wrap.appendChild(rm);
+          preview.appendChild(wrap);
+        })(i, dt.files[i]);
+      }
+
+      var total = existingKeptCount() + dt.files.length;
+      addBtn.disabled = total >= 5;
+      addBtn.textContent = total >= 5 ? 'Max 5 photos reached' : '+ Add Photo(s) (' + total + '/5)';
+    }
+
+    addBtn.addEventListener('click', function () { picker.click(); });
+
+    picker.addEventListener('change', function () {
+      showMsg('');
+      var maxAllowed = 5 - existingKeptCount();
+      for (var i = 0; i < picker.files.length; i++) {
+        var f = picker.files[i];
+        var dup = false;
+        for (var j = 0; j < dt.files.length; j++) {
+          var existing = dt.files[j];
+          if (existing.name === f.name && existing.size === f.size && existing.lastModified === f.lastModified) {
+            dup = true;
+            break;
+          }
+        }
+        if (dup) continue;
+        if (dt.files.length >= maxAllowed) {
+          showMsg('You can attach up to 5 photos per review.');
+          break;
+        }
+        dt.items.add(f);
+      }
+      picker.value = '';
+      realInput.files = dt.files;
+      renderPreviews();
+    });
+
+    document.querySelectorAll('input[name="RemovePhotos"]').forEach(function (cb) {
+      cb.addEventListener('change', renderPreviews);
+    });
+
+    renderPreviews();
   })();
 </script>
