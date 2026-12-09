@@ -60,7 +60,7 @@
           <td><input asp-for="Skus[i].Price" type="number" step="0.01" min="0.01" class="num-input" /></td>
           <td><input asp-for="Skus[i].StockQuantity" type="number" min="0" class="num-input" /></td>
           <td><input asp-for="Skus[i].SkuCode" placeholder="auto" /></td>
-          <td><input asp-for="Skus[i].IsActive" /></td>
+          <td><input type="checkbox" name="Skus[@i].IsActive" value="true" checked="@(Model.Skus[i].IsActive ? "checked" : null)" /></td>
           <td><button type="button" class="btn btn-outline btn-sm remove-sku">Remove</button></td>
         </tr>
       }
@@ -102,12 +102,17 @@
       body.appendChild(document.getElementById('skuTemplate').content.cloneNode(true));
       reindex();
     });
-    body.addEventListener('click', function (e) {
-      if (e.target.classList.contains('remove-sku')) {
-        e.target.closest('tr').remove();
-        reindex();
-      }
-    });
+        body.addEventListener('click', function (e) {
+            if (e.target.classList.contains('remove-sku')) {
+                var tr = e.target.closest('tr');
+                var size = tr.querySelector('[name$=".Size"]');
+                var color = tr.querySelector('[name$=".Color"]');
+                var label = ((size && size.value) || '—') + ' / ' + ((color && color.value) || '—');
+                if (!window.confirm('Remove this variant (' + label + ')? This cannot be undone once you save.')) return;
+                tr.remove();
+                reindex();
+            }
+        });
     document.getElementById('productForm').addEventListener('submit', reindex);
   })();
 </script>
